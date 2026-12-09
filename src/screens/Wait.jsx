@@ -1,10 +1,8 @@
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router'
 import { motion } from 'framer-motion'
 import { useOutletContext } from 'react-router'
 
 const Wait = () => {
-    const navigate = useNavigate()
     const { setBackground } = useOutletContext()
 
     useEffect(() => {
