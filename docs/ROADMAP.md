@@ -20,9 +20,9 @@
 
 ### Pendientes operativos (fuera del código)
 
-- [ ] **Rotar `ADMIN_PASSWORD` en Render** (estuvo expuesta en el bundle JS vía `VITE_ADMIN_PASSWORD`).
-- [ ] Borrar `VITE_ADMIN_PASSWORD` de las variables del servicio frontend en Render.
-- [ ] Push de las ramas `release/2026` (pendiente de confirmación).
+- [x] **Rotar `ADMIN_PASSWORD` en Render** (estuvo expuesta en el bundle JS vía `VITE_ADMIN_PASSWORD`).
+- [x] Borrar `VITE_ADMIN_PASSWORD` de las variables del servicio frontend en Render.
+- [x] Push de las ramas `release/2026` (2026-12-09).
 
 ### Reset manual (temporal, hasta el panel admin de 1.6)
 
@@ -40,7 +40,7 @@ curl -X DELETE "$API_URL/api/v1/scores/<mode>/winners/last" -H "x-admin-password
 
 Hecho:
 
-- Ramas `release/2026` creadas (front desde `origin/btc-2025`, back desde `main`). Sin push.
+- Ramas `release/2026` creadas (front desde `origin/btc-2025`, back desde `main`) y publicadas en origin.
 - Front: fuera `VITE_ADMIN_PASSWORD`, el reset por clic en el logo, `/delete` y `deleteUsers`.
   `npm run build && grep -ri admin dist/` → vacío.
 - Back: el reset solo borra usuarios del modo pedido y **todos** los snapshots de ese modo
