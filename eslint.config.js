@@ -32,10 +32,7 @@ export default [
       'react/jsx-no-target-blank': 'off',
       // El proyecto migra a TypeScript en el punto 1.2: los tipos sustituyen a prop-types
       'react/prop-types': 'off',
-      'react-refresh/only-export-components': [
-        'warn',
-        { allowConstantExport: true },
-      ],
+      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
   {

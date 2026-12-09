@@ -1,4 +1,4 @@
-import axios from "./axios";
+import axios from './axios'
 
-export const register = (user) => axios.post("/auth/register", user);
-export const results = (sandbox) => axios.get(`/scores/${sandbox}`);
+export const register = (user) => axios.post('/auth/register', user)
+export const results = (sandbox) => axios.get(`/scores/${sandbox}`)

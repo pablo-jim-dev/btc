@@ -16,23 +16,23 @@ const Home = () => {
     if (user) navigate('/activity')
 
     return () => {
-      document.activeElement.blur();
+      document.activeElement.blur()
     }
-  }, []);
+  }, [])
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    e.preventDefault()
     const formData = new FormData(formRef.current)
     const user = {
       name: formData.get('name'),
       lastname: formData.get('lastname'),
-      email: formData.get('email')
+      email: formData.get('email'),
     }
     try {
-      await validateLogin(user);
-      localStorage.setItem('user', JSON.stringify(user));
+      await validateLogin(user)
+      localStorage.setItem('user', JSON.stringify(user))
       // navigate('/activity');
-      window.location.reload();
+      window.location.reload()
     } catch (error) {
       console.error(error)
       toast.error(`${error.message}`)
@@ -49,9 +49,12 @@ const Home = () => {
           transition={{
             duration: 0.5,
             ease: 'circInOut',
-            delay: 1.0
+            delay: 1.0,
           }}
-          src='/welcome-1.png' alt='logo' className='h-auto w-full max-w-md' />
+          src='/welcome-1.png'
+          alt='logo'
+          className='h-auto w-full max-w-md'
+        />
         <motion.img
           animate={{
             scale: [0, 1],
@@ -59,9 +62,12 @@ const Home = () => {
           transition={{
             duration: 0.5,
             ease: 'circInOut',
-            delay: 1.4
+            delay: 1.4,
           }}
-          src='/welcome-2.png' alt='logo' className='h-auto w-2/3 max-w-md' />
+          src='/welcome-2.png'
+          alt='logo'
+          className='h-auto w-2/3 max-w-md'
+        />
         <div className='flex flex-col w-full max-w-md my-2 z-40'>
           <motion.form
             animate={{
@@ -70,34 +76,53 @@ const Home = () => {
             transition={{
               duration: 0.5,
               ease: 'circInOut',
-              delay: 1.8
+              delay: 1.8,
             }}
             ref={formRef}
             onSubmit={handleSubmit}
             className='flex flex-col w-full gap-2'
           >
-            <p className='text-white text-base font-semibold text-center'>Registra tus datos para participar por alguno de los premios que <span className='font-black'>BTC</span> tiene para ti.</p>
-            <input name='name' type='text' placeholder='Nombre' className='w-full h-12 bg-white text-black text-lg mt-4 px-4 border-3 border-purple-400' />
-            <input name='lastname' type='text' placeholder='Apellidos' className='w-full h-12 bg-white text-black text-lg mt-4 px-4 border-3 border-purple-400' />
-            <input name='email' type='email' placeholder='Correo Electrónico' className='w-full h-12 bg-white text-black text-lg mt-4 px-4 border-3 border-purple-400' />
+            <p className='text-white text-base font-semibold text-center'>
+              Registra tus datos para participar por alguno de los premios que{' '}
+              <span className='font-black'>BTC</span> tiene para ti.
+            </p>
+            <input
+              name='name'
+              type='text'
+              placeholder='Nombre'
+              className='w-full h-12 bg-white text-black text-lg mt-4 px-4 border-3 border-purple-400'
+            />
+            <input
+              name='lastname'
+              type='text'
+              placeholder='Apellidos'
+              className='w-full h-12 bg-white text-black text-lg mt-4 px-4 border-3 border-purple-400'
+            />
+            <input
+              name='email'
+              type='email'
+              placeholder='Correo Electrónico'
+              className='w-full h-12 bg-white text-black text-lg mt-4 px-4 border-3 border-purple-400'
+            />
             <motion.button
               animate={{
                 scale: [1, 1.05, 1],
               }}
               transition={{
                 repeat: Infinity,
-                repeatType: "reverse",
+                repeatType: 'reverse',
                 duration: 1.8,
-                ease: 'easeInOut'
+                ease: 'easeInOut',
               }}
-              className='w-full h-auto' type='submit'>
+              className='w-full h-auto'
+              type='submit'
+            >
               <img src='/start.png' alt='arrow' className='w-full inline-block' />
             </motion.button>
           </motion.form>
         </div>
       </div>
-      <div
-        className='absolute top-0 left-0 right-0 bottom-0 bg-gradient-to-t from-purple-400/60 via-transparent to-transparent z-10' />
+      <div className='absolute top-0 left-0 right-0 bottom-0 bg-gradient-to-t from-purple-400/60 via-transparent to-transparent z-10' />
     </div>
   )
 }
