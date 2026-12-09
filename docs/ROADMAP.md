@@ -6,22 +6,64 @@
 
 ## Estado
 
-| # | Punto | Estado | Notas |
-|---|---|---|---|
-| 1.0 | Setup y contención de seguridad | ⏳ en curso | |
-| 1.1 | Backend: refactor + dominio | ⬜ pendiente | |
-| 1.2 | Front: fundación | ⬜ pendiente | |
-| 1.3 | Front: flujo móvil | ⬜ pendiente | |
-| 1.4 | Piñata 3D R3F | ⬜ pendiente | |
-| 1.5 | Front: pantallas desktop | ⬜ pendiente | |
-| 1.6 | Front: panel admin | ⬜ pendiente | |
-| 1.7 | QA, rendimiento, deploy y runbook | ⬜ pendiente | |
-| 2.1–2.6 | Fase 2 (post-evento) | ⬜ pendiente | |
+| #       | Punto                             | Estado                | Notas              |
+| ------- | --------------------------------- | --------------------- | ------------------ |
+| 1.0     | Setup y contención de seguridad   | ✅ hecho (2026-12-09) | Ver "Notas de 1.0" |
+| 1.1     | Backend: refactor + dominio       | ⬜ pendiente          |                    |
+| 1.2     | Front: fundación                  | ⬜ pendiente          |                    |
+| 1.3     | Front: flujo móvil                | ⬜ pendiente          |                    |
+| 1.4     | Piñata 3D R3F                     | ⬜ pendiente          |                    |
+| 1.5     | Front: pantallas desktop          | ⬜ pendiente          |                    |
+| 1.6     | Front: panel admin                | ⬜ pendiente          |                    |
+| 1.7     | QA, rendimiento, deploy y runbook | ⬜ pendiente          |                    |
+| 2.1–2.6 | Fase 2 (post-evento)              | ⬜ pendiente          |                    |
 
 ### Pendientes operativos (fuera del código)
+
 - [ ] **Rotar `ADMIN_PASSWORD` en Render** (estuvo expuesta en el bundle JS vía `VITE_ADMIN_PASSWORD`).
 - [ ] Borrar `VITE_ADMIN_PASSWORD` de las variables del servicio frontend en Render.
 - [ ] Push de las ramas `release/2026` (pendiente de confirmación).
+
+### Reset manual (temporal, hasta el panel admin de 1.6)
+
+Se quitó el reset desde el frontend (exponía la contraseña). Mientras no exista el panel admin,
+el reset de un modo (borra usuarios + todos los snapshots de ganadores de ese modo) se hace así,
+con la contraseña **ya rotada** y sin guardarla en el historial de la shell:
+
+```bash
+read -s ADMIN_PASSWORD && export ADMIN_PASSWORD
+curl -X DELETE "$API_URL/api/v1/scores/<mode>/winners/last" -H "x-admin-password: $ADMIN_PASSWORD"
+# mode: 0 = desarrollo, 1 = producción. Responde 404 si no hay snapshot.
+```
+
+### Notas de 1.0 (2026-12-09)
+
+Hecho:
+
+- Ramas `release/2026` creadas (front desde `origin/btc-2025`, back desde `main`). Sin push.
+- Front: fuera `VITE_ADMIN_PASSWORD`, el reset por clic en el logo, `/delete` y `deleteUsers`.
+  `npm run build && grep -ri admin dist/` → vacío.
+- Back: el reset solo borra usuarios del modo pedido y **todos** los snapshots de ese modo
+  (antes `User.deleteMany({})` global y solo el último snapshot). Índice único → `{email, mode}`.
+- Tooling: ESLint + Prettier + Vitest en ambos repos (`test`, `test:coverage`); back con
+  supertest + mongodb-memory-server. Tests de regresión del reset y del Header.
+- Back: TypeScript fijado en 5.9 (TS 6 depreca `baseUrl`, del que depende `tsc-alias`).
+  `typecheck` usa `tsconfig.test.json` (incluye tests); el build excluye tests.
+- Copy de instrucciones corregido de 90 s → 40 s.
+
+Hallazgos del `/code-review` diferidos a **1.1** (el refactor reemplaza este código):
+
+- [ ] Índice viejo `email_1_mode_1_event_1` sigue en las BDs existentes: con el nuevo modelo
+      `Participant` usar `syncIndexes()` / migración que lo elimine (revisar duplicados antes).
+- [ ] `getScores` crea el snapshot con check-then-create no atómico (dos pantallas a la vez →
+      dos snapshots). El nuevo `draw` debe ser idempotente / con confirmación.
+- [ ] `DELETE /:mode/users` deja el snapshot vivo → desaparece con el nuevo `DELETE /admin/event/participants`.
+- [ ] `/auth/register` acepta cualquier score y sobrescribe intentos (sin Zod; carrera
+      `findOne`→`save` da 500 E11000) → `participants/start|finish`.
+- [ ] `GET /scores/:mode` público devuelve emails de ganadores → `/draw/latest` sin emails.
+- [ ] Respuestas 500 con `error: err` y `console.log` en controladores legados → `errorHandler` + logger.
+
+Lint front: 7 warnings `react-hooks/exhaustive-deps` en pantallas legadas (se reemplazan en 1.3).
 
 ## Decisiones
 
@@ -31,6 +73,8 @@
 - **2026-12-09** · Frontend parte de `origin/btc-2025` (no `main`). Backend parte de `main`.
 - **2026-12-09** · Piñata 3D modelada en código con R3F + fallback 2D (PNG del Figma).
 - **2026-12-09** · Allowlist: import CSV/XLSX, alta/baja individual, plantilla XLSX descargable.
+- **2026-12-09** · (1.0) Backend fija TypeScript 5.9 hasta migrar alias sin `baseUrl`.
+- **2026-12-09** · (1.0) Mientras no exista el panel admin, el reset se hace por `curl` (ver arriba).
 
 ---
 
@@ -41,6 +85,7 @@ El proyecto (frontend `btc/` React+Vite JS, backend `btc-backend/` Express 5 + M
 **Mecánica confirmada:** el participante se registra en el móvil, agita el celular **40 s** y acumula puntuación. **Un solo intento por correo.** La puntuación es solo requisito (>0) y espectáculo. Los ganadores salen de un **sorteo aleatorio uniforme**, que el admin lanza cuando quiere, entre quienes jugaron **y** están en la **lista de correos permitidos**. N ganadores = premios activos (hoy 33, `prizes.json`). Juego libre: no hay rondas controladas por el host.
 
 **Hallazgos del análisis (para justificar la limpieza):**
+
 - ⚠️ **Rama real = `origin/btc-2025`** (front). `main` local está desactualizado (rutas y respuestas de API distintas). Todo el trabajo parte de `btc-2025`.
 - 🔴 CRÍTICO: `VITE_ADMIN_PASSWORD` va **embebido en el bundle JS** (`Header.jsx`); al hacer clic en el logo se borran los datos. Cualquiera puede leerlo y vaciar la BD → **rotar la contraseña**.
 - 🔴 `deleteLastWinnersSnapshotByMode` ejecuta `User.deleteMany({})`, es decir, borra **todos** los usuarios de todos los modos.
@@ -52,6 +97,7 @@ El proyecto (frontend `btc/` React+Vite JS, backend `btc-backend/` Express 5 + M
 - 🟡 Render free tier → cold start de unos 50 s el día del evento.
 
 **Diseño (Figma `4MK4weu4eJCjDSntza6R20`):** estética western (paleta ink `#160f0e`, rust `#301c16`, gold `#f1ba68`, pale `#ffe2a8`, text `#fff1db`, muted `#d6bfa6`, line `#6a4834`, red `#ffad97`), piñata estrella dorada/azul/roja y 5 PNG de daño.
+
 - Desktop (página `0:1`): 01 Bienvenida · 02 Registro QR · 03 Ronda en juego · 04 Ronda finalizada · 05 Resultados.
 - Móvil (página `10:872`): Registro (+ error) · Instrucciones · Cuenta 3-2-1 · Juego · Golpes 1–5 · Piñata rota · Espera · Gracias por participar.
 - Componentes (página `10:873`): CTA primario/secundario/texto/deshabilitado, Campo, Puesto, logos, hero, icono de agitar.
@@ -62,6 +108,7 @@ El proyecto (frontend `btc/` React+Vite JS, backend `btc-backend/` Express 5 + M
 ## Arquitectura objetivo (Fase 1)
 
 ### Backend `btc-backend` (rama `release/2026` desde `main`)
+
 ```
 src/
   config/env.ts            # Zod: valida env al arrancar (fail fast)
@@ -76,6 +123,7 @@ src/
     admin/                 # login (ADMIN_PASSWORD → JWT 8h), stats, reset
   tests/                   # vitest + supertest + mongodb-memory-server
 ```
+
 - **Partición por evento:** el campo `eventSlug` (env `EVENT_SLUG=btc-2026`) reemplaza `mode`. Dev y prod se separan por **BD distinta** (`MONGODB_URI`), no por `mode`. Esto prepara el multi-evento de la Fase 2 sin construirlo todavía.
 - **Participant:** `{eventSlug, name, lastname, email(normalizado), status: started|finished, attemptToken(hash), startedAt, finishedAt, score}`. Índice único `{eventSlug, email}`.
 - **API pública:**
@@ -95,8 +143,10 @@ src/
 - **Seguridad:** helmet, CORS desde `CORS_ORIGINS` (env), `express-rate-limit` en endpoints públicos, errores sin filtrar internals, `xlsx` desde `https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz` (parcheado).
 
 ### Frontend `btc` (rama `release/2026` desde `origin/btc-2025`)
+
 - Stack: **TypeScript**, React 19, Vite, Tailwind v4 (tokens del Figma como CSS vars en `@theme` → base del theming de la Fase 2), `motion` (`motion/react`), `@tanstack/react-query`, `zod`, `axios`, `sonner`, `qrcode.react`, `three` + `@react-three/fiber` v9 + `@react-three/drei`.
 - Se eliminan `@nextui-org/react`, `framer-motion` (duplicado) y `react-confetti-explosion`.
+
 ```
 src/
   app/            # App, router (lazy routes), providers (QueryClient, Toaster)
@@ -111,6 +161,7 @@ src/
     admin/        # Login, Dashboard, AllowlistTable, ImportDialog(+plantilla), NotInListTable, DrawPanel
   styles/         # tokens.css, fonts
 ```
+
 - **Shake detector:** acumula en un `ref` la magnitud `√(x²+y²+z²)` sobre un umbral de ruido y usa `accelerationIncludingGravity` como fallback. Cuenta un "golpe" por cada pico. La UI se actualiza vía rAF (~15–20 fps) sin re-renders a 60 Hz. Hace cleanup estricto de listeners y timers.
 - **Rutas:**
   - Móvil: `/` registro → `/play` (instrucciones → permiso → 3-2-1 → 40 s → piñata rota → enviar) → `/done`.
@@ -119,7 +170,8 @@ src/
   - Detección: `pointer: coarse` + `react-device-detect` como respaldo, con override `?view=`.
 
 ### Piñata 3D (R3F, modelada en código)
-- **Modelo:** núcleo (disco/lathe) + **5 conos** en estrella + flecos de papel de china (instanced planes, alphaTest, *flutter* por vertex shader), cordel (Tube sobre CatmullRom) y medallón central. Colores y texturas a partir de la paleta y los PNG del Figma.
+
+- **Modelo:** núcleo (disco/lathe) + **5 conos** en estrella + flecos de papel de china (instanced planes, alphaTest, _flutter_ por vertex shader), cordel (Tube sobre CatmullRom) y medallón central. Colores y texturas a partir de la paleta y los PNG del Figma.
 - **Iluminación** como el hero: key cálida + rim rojo/azul (`Fuente · Efecto de iluminación`), env con `Lightformer` (sin HDR pesado) y ContactShadows solo en desktop.
 - **Animación:**
   - Péndulo amortiguado (idle).
@@ -135,26 +187,28 @@ src/
 
 Convenciones por punto: TDD (tests primero, ≥80% en lógica), archivos <400 líneas, inmutabilidad, `/code-review` al cerrar el punto y commit convencional. Al final de cada punto se actualiza `docs/ROADMAP.md` (repo `btc`) con un checklist y se entrega el **prompt de continuación**.
 
-| # | Punto | Modelo · effort | Día | Depende |
-|---|---|---|---|---|
-| 1.0 | Setup y contención de seguridad | Sonnet 5.5 · medium | Jue 10 AM | — |
-| 1.1 | Backend: refactor + dominio (participants, allowlist, draw, admin) | Opus 5.5 · high | Jue 10 | 1.0 |
-| 1.2 | Front: fundación (TS, tokens Figma, assets, UI kit, router, api) | Sonnet 5.5 · medium | Jue 10 PM | 1.0 |
-| 1.3 | Front: flujo móvil (registro → juego 40 s → espera) con Pinata2D | Sonnet 5.5 · high | Vie 11 | 1.1, 1.2 |
-| 1.4 | Piñata 3D R3F: modelo + golpes + daño + rotura + fallback | Opus 5.5 · xhigh | Vie 11–Sáb 12 | 1.2 (paralelo a 1.3) |
-| 1.5 | Front: pantallas desktop (display) | Sonnet 5.5 · medium | Sáb 12 | 1.2, 1.4 |
-| 1.6 | Front: panel admin (lista, import/plantilla, sorteo, reset) | Sonnet 5.5 · medium | Sáb 12 | 1.1, 1.2 |
-| 1.7 | QA, rendimiento, deploy y runbook del evento | Opus 5.5 · high | Sáb 13 (freeze) | todo |
+| #   | Punto                                                              | Modelo · effort     | Día             | Depende              |
+| --- | ------------------------------------------------------------------ | ------------------- | --------------- | -------------------- |
+| 1.0 | Setup y contención de seguridad                                    | Sonnet 5.5 · medium | Jue 10 AM       | —                    |
+| 1.1 | Backend: refactor + dominio (participants, allowlist, draw, admin) | Opus 5.5 · high     | Jue 10          | 1.0                  |
+| 1.2 | Front: fundación (TS, tokens Figma, assets, UI kit, router, api)   | Sonnet 5.5 · medium | Jue 10 PM       | 1.0                  |
+| 1.3 | Front: flujo móvil (registro → juego 40 s → espera) con Pinata2D   | Sonnet 5.5 · high   | Vie 11          | 1.1, 1.2             |
+| 1.4 | Piñata 3D R3F: modelo + golpes + daño + rotura + fallback          | Opus 5.5 · xhigh    | Vie 11–Sáb 12   | 1.2 (paralelo a 1.3) |
+| 1.5 | Front: pantallas desktop (display)                                 | Sonnet 5.5 · medium | Sáb 12          | 1.2, 1.4             |
+| 1.6 | Front: panel admin (lista, import/plantilla, sorteo, reset)        | Sonnet 5.5 · medium | Sáb 12          | 1.1, 1.2             |
+| 1.7 | QA, rendimiento, deploy y runbook del evento                       | Opus 5.5 · high     | Sáb 13 (freeze) | todo                 |
 
 **Recorte de emergencia** (si el viernes por la noche 1.4 va atrasado): se lanza con `Pinata2D` mejorado (PNG de daño del Figma + motion) y 3D solo en desktop. La API `<Pinata>` permite el cambio sin tocar pantallas.
 
 ### 1.0 Setup y contención de seguridad
-- [ ] Crear ramas `release/2026` (front desde `origin/btc-2025`, back desde `main`).
-- [ ] **Quitar `VITE_ADMIN_PASSWORD`** y el borrado por clic en el logo. Avisar al usuario que **rote `ADMIN_PASSWORD`** en Render.
-- [ ] Quitar `User.deleteMany({})` global.
-- [ ] `.env.example` en ambos repos. Prettier, ESLint y vitest configurados. `CLAUDE.md` por repo con convenciones y comandos. `docs/ROADMAP.md` con este plan como checklist.
+
+- [x] Crear ramas `release/2026` (front desde `origin/btc-2025`, back desde `main`).
+- [x] **Quitar `VITE_ADMIN_PASSWORD`** y el borrado por clic en el logo. Avisar al usuario que **rote `ADMIN_PASSWORD`** en Render.
+- [x] Quitar `User.deleteMany({})` global.
+- [x] `.env.example` en ambos repos. Prettier, ESLint y vitest configurados. `CLAUDE.md` por repo con convenciones y comandos. `docs/ROADMAP.md` con este plan como checklist.
 
 ### 1.1 Backend
+
 - [ ] Estructura modular de arriba. Env con Zod. `server.ts` falla si no conecta la BD.
 - [ ] Módulos participants, allowlist, draw, prizes y admin, con endpoints y reglas descritas arriba.
 - [ ] Migrar los seeds a TS (`tsx`). Rate limit. CORS por env. `/health`.
@@ -163,25 +217,30 @@ Convenciones por punto: TDD (tests primero, ≥80% en lógica), archivos <400 l�
   - [ ] Integración: supertest + mongodb-memory-server en todos los endpoints.
 
 ### 1.2 Front fundación
+
 - [ ] Migrar a TS y Tailwind v4. Tokens y fuentes con `get_design_context` y `get_variable_defs` del Figma; las fuentes salen del nodo de texto (título western + sans condensada).
 - [ ] Exportar assets con `download_assets`: hero master, logo BTC, logo Boots & Country, PNG de piñata ×5, icono agitar y texturas. Optimizar a WebP/AVIF; el hero va con `srcset`.
 - [ ] UI kit según los símbolos `3:17`–`3:34`. Router con lazy routes. API client tipado + React Query. Quitar deps muertas y PNG-texto.
 
 ### 1.3 Flujo móvil
+
 - [ ] Pantallas del Figma `10:872`: registro + error inline, instrucciones (permiso iOS en el clic de "Comenzar"), cuenta 3-2-1, juego (tiempo restante + puntuación + golpes), piñata rota con score + "Continuar" (`finish`), espera y "ya participaste" (409).
 - [ ] `gameMachine` + `useShakeDetector` + `useGameTimer` con tests unitarios (mock de `DeviceMotionEvent`).
 - [ ] Persistencia de `attemptToken` en `sessionStorage` para reanudar.
 
 ### 1.4 Piñata 3D
+
 - [ ] Lo descrito en la sección "Piñata 3D".
 - [ ] Tests: lógica pura (`damage.ts` stage mapping, física de fragmentos determinista con seed) y smoke test de montaje.
 - [ ] Verificación visual en `/dev/pinata` (capturas con chrome-devtools) y perf trace en móvil emulado (CPU 4× throttle).
 
 ### 1.5 Desktop display
+
 - [ ] 01 Bienvenida (hero + piñata 3D idle) → 02 QR (generado desde `VITE_PUBLIC_URL`, no PNG) → 03 en vivo (contador de participantes con polling cada 5 s) → 04 "Terminó la ronda" + "Conocer resultados" → 05 Resultados.
 - [ ] Resultados: reveal animado de 33 ganadores en páginas de 12 con nombre + hotel del premio. Si aún no hay sorteo → toast "El sorteo aún no se realiza".
 
 ### 1.6 Panel admin
+
 - [ ] Login y dashboard de stats.
 - [ ] Tabla de lista: búsqueda, alta y baja individual. Import CSV/XLSX con preview del reporte y modo merge/replace. Botón **"Descargar plantilla XLSX"**.
 - [ ] Pestaña "Jugaron pero no están en la lista" (con botón añadir).
@@ -189,6 +248,7 @@ Convenciones por punto: TDD (tests primero, ≥80% en lógica), archivos <400 l�
 - [ ] Reset del evento con frase de confirmación.
 
 ### 1.7 QA y despliegue
+
 - [ ] Playwright e2e:
   - [ ] Registro → juego (motion simulado) → finish → espera.
   - [ ] Segundo intento → "ya participaste".
@@ -202,14 +262,14 @@ Convenciones por punto: TDD (tests primero, ≥80% en lógica), archivos <400 l�
 
 ## Fase 2 — Escalabilidad, multi-evento y diseño editable (post-evento)
 
-| # | Punto | Modelo · effort |
-|---|---|---|
-| 2.1 | Auditoría técnica y propuesta de arquitectura | Opus 5.5 · high |
-| 2.2 | Dominio multi-evento + usuarios admin con roles | Opus 5.5 · high |
-| 2.3 | Motor de temas editable (colores, fuentes, logo, fondos, copy) | Sonnet 5.5 · high |
-| 2.4 | Configurador de piñatas (formas/colores/texturas paramétricas) | Opus 5.5 · xhigh |
-| 2.5 | Gestión de premios en el panel (CRUD + import XLSX) | Sonnet 5.5 · medium |
-| 2.6 | CI/CD, observabilidad, documentación y QA | Sonnet 5.5 · medium |
+| #   | Punto                                                          | Modelo · effort     |
+| --- | -------------------------------------------------------------- | ------------------- |
+| 2.1 | Auditoría técnica y propuesta de arquitectura                  | Opus 5.5 · high     |
+| 2.2 | Dominio multi-evento + usuarios admin con roles                | Opus 5.5 · high     |
+| 2.3 | Motor de temas editable (colores, fuentes, logo, fondos, copy) | Sonnet 5.5 · high   |
+| 2.4 | Configurador de piñatas (formas/colores/texturas paramétricas) | Opus 5.5 · xhigh    |
+| 2.5 | Gestión de premios en el panel (CRUD + import XLSX)            | Sonnet 5.5 · medium |
+| 2.6 | CI/CD, observabilidad, documentación y QA                      | Sonnet 5.5 · medium |
 
 - [ ] **2.1** Monorepo pnpm/Turborepo con paquete compartido `@btc/contracts` (schemas Zod y tipos). GitHub Actions (lint, test, build). Entorno staging. Sentry. Evaluar el hosting (Render vs Fly/Vercel + Atlas) y el almacenamiento de assets (R2/S3).
 - [ ] **2.2** Modelo `Event` `{slug, name, status, startsAt, endsAt, settings: {durationSec, winnersCount, minScore}}`, con todas las colecciones scopeadas. Rutas `/e/:slug`. `AdminUser` con bcrypt (ya está en deps) y roles owner|operator.
@@ -221,11 +281,13 @@ Convenciones por punto: TDD (tests primero, ≥80% en lógica), archivos <400 l�
 ---
 
 ## Archivos críticos
+
 - Backend: `src/app.ts`, `src/index.ts`, `src/db.ts`, `src/config.ts`, `src/controllers/*.ts`, `src/schemas/*.ts`, `src/middlewares/requireAdminPassword.ts`, `src/scripts/seed-*.mjs` → se reemplazan por `src/modules/**`.
 - Frontend (`btc-2025`): `src/App.jsx`, `src/screens/{Home,Activity,Wait,Results,Delete}.jsx`, `src/components/{Header,Background,Instructions,Alert}.jsx`, `src/components/desktop/*.jsx`, `src/api/*.js`, `src/utils/index.js`, `public/*.png` → se reemplazan por `src/{app,ui,features,lib}/**`.
 - Se reutiliza: la lógica de permisos iOS de `screens/Activity.jsx` (`grantPermissions`), el patrón de snapshot de `winnersSnapshot.schema.ts` (ahora `Draw`), el upsert por bulkWrite de `seed-prizes.mjs` y `prizes.json`.
 
 ## Verificación end-to-end
+
 1. `npm test` en ambos repos (cobertura ≥80% en módulos de dominio) y `npm run build` sin errores.
 2. Local: back `npm run dev` + front `npm run dev`. Emular móvil con chrome-devtools (`emulate` + `DeviceMotionEvent` inyectado) y completar el flujo. Comparar capturas contra los frames del Figma (`get_screenshot`).
 3. Admin: importar la plantilla con 40 emails, seed de 40 participantes (20 en lista), sortear → 20 elegibles y N = min(premios, elegibles). Re-sorteo anula el anterior. Export XLSX correcto.
@@ -236,6 +298,7 @@ Convenciones por punto: TDD (tests primero, ≥80% en lógica), archivos <400 l�
 ---
 
 ## Prompts de continuación (sesión limpia)
+
 > Cada sesión termina actualizando `btc/docs/ROADMAP.md` y entregando el prompt del siguiente punto, con los ajustes reales. Plantilla base:
 
 ```
@@ -247,4 +310,5 @@ Reglas: TDD, ≥80% cobertura en lógica, archivos <400 líneas, inmutabilidad, 
 Al terminar: marca el punto en ROADMAP.md, resume lo hecho/pendiente y dame el prompt del siguiente punto.
 Modelo sugerido: <modelo · effort>.
 ```
+
 Primer prompt (Punto 1.0, Sonnet 5.5 · medium): la plantilla con X.Y = 1.0. Debe además **copiar este plan a `btc/docs/ROADMAP.md`** como checklist.

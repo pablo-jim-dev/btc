@@ -20,7 +20,7 @@ const Instructions = ({ setInstructions, setActivity }) => {
               >
                 Rompe la piñata digital de <span className='font-black text-white'>BTC. </span>
                 <span className='font-bold text-white'>
-                  Agita tu celular para acumular la mayor cantidad de puntos posibles en 90 segundos
+                  Agita tu celular para acumular la mayor cantidad de puntos posibles en 40 segundos
                 </span>{' '}
                 y romper la piñata. ¡Mucha suerte!
               </motion.p>

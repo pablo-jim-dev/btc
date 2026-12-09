@@ -59,7 +59,7 @@ const Instructions = ({ grantPermissions }) => {
           className='h-20 w-auto'
         />
         <p className='text-white text-lg w-full text-center font-black mb-2'>
-          ¡No pares de agitar por 90 segundos al comenzar!
+          ¡No pares de agitar por 40 segundos al comenzar!
         </p>
       </motion.div>
       <motion.div
