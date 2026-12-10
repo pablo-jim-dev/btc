@@ -46,7 +46,9 @@ describe('public hooks', () => {
   it('does not retry a 404 NO_DRAW', async () => {
     respond = () => apiError(404, 'NO_DRAW')
 
-    const { result } = renderHook(() => pub.useLatestDraw(), { wrapper })
+    const { result } = renderHook(() => pub.useFetchLatestDraw(), { wrapper })
+
+    act(() => result.current.mutate())
 
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(result.current.error).toMatchObject({ code: 'NO_DRAW' })

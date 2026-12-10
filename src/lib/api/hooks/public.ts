@@ -18,11 +18,14 @@ export const useFinishAttempt = () =>
       failures < MAX_RETRIES && (isRetryableError(error) || isApiError(error, 'ATTEMPT_CHANGED')),
   })
 
-export const useLatestDraw = ({ enabled = true }: { enabled?: boolean } = {}) =>
-  useQuery({
-    queryKey: queryKeys.latestDraw,
-    queryFn: ({ signal }) => getLatestDraw(signal),
-    enabled,
+/**
+ * Mutación y no query: se pide al pulsar "Conocer resultados" y la pantalla se queda con esa foto
+ * (un re-sorteo no cambia los nombres a mitad del revelado). Sin red falla, no se pausa.
+ */
+export const useFetchLatestDraw = () =>
+  useMutation({
+    mutationFn: () => getLatestDraw(),
+    retry: (failures, error) => failures < MAX_RETRIES && isRetryableError(error),
   })
 
 export const usePublicStats = () =>

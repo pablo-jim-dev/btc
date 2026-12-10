@@ -10,4 +10,9 @@
     /* Sin "tirar para recargar": agitando es fácil arrastrar la pantalla sin querer. */
     overscroll-behavior-y: none;
   }
+
+  /* Proyector: el diseño es de 1440×900; todo (en rem) escala con la ventana. */
+  html:has([data-screen='display']) {
+    font-size: max(12px, min(1.1111vw, 1.7778vh));
+  }
 }

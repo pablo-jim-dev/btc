@@ -1,0 +1,228 @@
+import { QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { toast } from 'sonner'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PUBLIC_STATS_POLL_MS } from '@/lib/api/hooks/public'
+import { publicHttp } from '@/lib/api/http'
+import { createQueryClient } from '@/lib/api/queryClient'
+import * as fx from '@/test/fixtures'
+import { mockAdapter, type MockReply } from '@/test/mockAdapter'
+import { DisplayScreen } from './DisplayScreen'
+import { REVEAL_STEP_MS } from './useReveal'
+
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
+vi.mock('qrcode.react', () => ({
+  QRCodeSVG: ({ value }: { value: string }) => <svg data-testid='qr' data-value={value} />,
+}))
+
+let respond: (url: string) => MockReply
+const mock = mockAdapter((config) => respond(config.url ?? ''))
+const originalAdapter = publicHttp.defaults.adapter
+
+const winners = Array.from({ length: 33 }, (_, i) => ({
+  position: i + 1,
+  name: `Persona${i + 1}`,
+  lastnameInitial: 'R.',
+  prize: fx.prize,
+}))
+const draw = { draw: { ...fx.latestDraw.draw, winners } }
+const noDraw: MockReply = {
+  status: 404,
+  data: { error: { code: 'NO_DRAW', message: 'El sorteo aún no se realiza' } },
+}
+
+const wait = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms))
+
+const click = async (name: string | RegExp) => {
+  fireEvent.click(screen.getByRole('button', { name }))
+  await wait(10)
+}
+
+const renderDisplay = () =>
+  render(
+    <QueryClientProvider client={createQueryClient({ retryDelay: 0 })}>
+      <DisplayScreen />
+    </QueryClientProvider>,
+  )
+
+const goToFinished = async () => {
+  renderDisplay()
+  await click('Comenzar')
+  await click('Comenzar ronda')
+  await click('Terminar ronda')
+}
+
+// jsdom no aplica el CSS: en el navegador `invisible` las oculta también a los lectores.
+const visibleRows = () =>
+  screen.queryAllByRole('listitem').filter((row) => !row.classList.contains('invisible'))
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.clearAllMocks()
+  publicHttp.defaults.adapter = mock.adapter
+  mock.requests.length = 0
+  respond = () => ({ status: 200, data: fx.publicStats })
+})
+
+afterEach(() => {
+  publicHttp.defaults.adapter = originalAdapter
+})
+
+describe('welcome and QR', () => {
+  it('opens on the welcome screen with the idle piñata', () => {
+    renderDisplay()
+
+    expect(screen.getByRole('heading', { name: /piñata\s*digital/i })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Piñata' })).toHaveAttribute('data-stage', 'intact')
+  })
+
+  it.each(['Comenzar', 'Registro por QR'])('goes to the QR with "%s"', async (name) => {
+    renderDisplay()
+
+    await click(name)
+
+    expect(screen.getByTestId('qr')).toHaveAttribute('data-value', 'http://app.test')
+  })
+
+  it('explains that winners come from a draw, not from the score', async () => {
+    renderDisplay()
+    await click('Comenzar')
+
+    const main = screen.getByRole('main')
+
+    expect(main).toHaveTextContent(/sorteo/i)
+    expect(main).not.toHaveTextContent(/puntaje|puntuación|top/i)
+  })
+
+  it('goes back to the welcome screen', async () => {
+    renderDisplay()
+    await click('Comenzar')
+
+    await click('Volver')
+
+    expect(screen.getByRole('button', { name: 'Comenzar' })).toBeInTheDocument()
+  })
+})
+
+describe('live', () => {
+  const goToLive = async () => {
+    renderDisplay()
+    await click('Comenzar')
+    await click('Comenzar ronda')
+  }
+
+  it('polls the participant counter every 5 s', async () => {
+    let registered = 41
+    respond = () => ({ status: 200, data: { ...fx.publicStats, registered } })
+    await goToLive()
+    expect(screen.getByTestId('participants')).toHaveTextContent('41')
+
+    registered = 57
+    await wait(PUBLIC_STATS_POLL_MS)
+
+    expect(screen.getByTestId('participants')).toHaveTextContent('57')
+    expect(screen.getByRole('main')).toHaveTextContent('40 ya terminaron')
+  })
+
+  it('says so when the counter cannot be loaded', async () => {
+    respond = () => ({ status: 500 })
+
+    await goToLive()
+    await wait(100)
+
+    expect(screen.getByTestId('participants')).toHaveTextContent('—')
+    expect(screen.getByRole('status')).toHaveTextContent('Reintentando')
+  })
+
+  it('can return to the QR for latecomers', async () => {
+    await goToLive()
+
+    await click('Volver al QR')
+
+    expect(screen.getByTestId('qr')).toBeInTheDocument()
+  })
+})
+
+describe('finished', () => {
+  it('toasts and stays when there is no draw yet', async () => {
+    await goToFinished()
+    respond = () => noDraw
+
+    await click('Conocer resultados')
+
+    expect(toast).toHaveBeenCalledWith('El sorteo aún no se realiza', expect.anything())
+    expect(screen.getByRole('heading', { name: 'Terminó la ronda' })).toBeInTheDocument()
+  })
+
+  it('shows other failures as errors', async () => {
+    await goToFinished()
+    respond = () => ({ status: 500 })
+
+    await click('Conocer resultados')
+    await wait(100)
+
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/servidor/i), expect.anything())
+    expect(screen.getByRole('button', { name: 'Conocer resultados' })).toBeEnabled()
+  })
+
+  it('goes back to the live screen', async () => {
+    await goToFinished()
+
+    await click('Volver')
+
+    expect(screen.getByTestId('participants')).toBeInTheDocument()
+  })
+})
+
+describe('results', () => {
+  const goToResults = async () => {
+    await goToFinished()
+    respond = () => ({ status: 200, data: draw })
+    await click('Conocer resultados')
+  }
+
+  it('reveals the first 12 winners one by one with their hotel', async () => {
+    await goToResults()
+    expect(visibleRows().length).toBeLessThan(2)
+
+    await wait(REVEAL_STEP_MS * 2)
+    expect(visibleRows().length).toBeLessThan(4)
+
+    for (let i = 0; i < 12; i += 1) await wait(REVEAL_STEP_MS)
+    expect(visibleRows()).toHaveLength(12)
+    const first = visibleRows()[0] as HTMLElement
+    expect(within(first).getByText('Persona1 R.')).toBeInTheDocument()
+    expect(within(first).getByText(fx.prize.hotel)).toBeInTheDocument()
+  })
+
+  it('walks through the 3 pages up to the 33rd winner', async () => {
+    await goToResults()
+    expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled()
+
+    for (let i = 0; i < 5; i += 1) await click('Siguiente')
+
+    expect(screen.getByText(/página 3 de 3/i)).toBeInTheDocument()
+    expect(visibleRows()).toHaveLength(9)
+    expect(screen.getByText('Persona33 R.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled()
+  })
+
+  it('follows the arrow and presenter keys', async () => {
+    await goToResults()
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    fireEvent.keyDown(window, { key: 'PageDown' })
+    expect(screen.getByText(/página 2 de 3/i)).toBeInTheDocument()
+
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(screen.getByText(/página 1 de 3/i)).toBeInTheDocument()
+  })
+
+  it('returns to the welcome screen', async () => {
+    await goToResults()
+
+    await click('Volver al inicio')
+
+    expect(screen.getByRole('button', { name: 'Comenzar' })).toBeInTheDocument()
+  })
+})
