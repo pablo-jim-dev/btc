@@ -7,5 +7,7 @@
     color: var(--color-text);
     color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
+    /* Sin "tirar para recargar": agitando es fácil arrastrar la pantalla sin querer. */
+    overscroll-behavior-y: none;
   }
 }

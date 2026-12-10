@@ -1,8 +1,9 @@
 import { Navigate, type RouteObject } from 'react-router'
+import { MobileOnly } from './MobileOnly'
 import { RouteError } from './RouteError'
 import { RouteFallback } from './RouteFallback'
 
-const screens: RouteObject[] = [
+const mobileScreens: RouteObject[] = [
   {
     path: '/',
     lazy: async () => {
@@ -24,6 +25,10 @@ const screens: RouteObject[] = [
       return { Component: DoneScreen }
     },
   },
+]
+
+const screens: RouteObject[] = [
+  { element: <MobileOnly />, children: mobileScreens },
   {
     path: '/display',
     lazy: async () => {

@@ -2,23 +2,35 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { toast } from 'sonner'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { attemptStore } from '@/features/game/attemptStore'
+import { startResponse } from '@/test/fixtures'
 import { App } from './App'
+import { Providers } from './providers'
 import { RouteError } from './RouteError'
 import { routes } from './routes'
 
 const renderAt = (path: string) => {
   const router = createMemoryRouter([...routes], { initialEntries: [path] })
-  render(<RouterProvider router={router} />)
+  render(
+    <Providers>
+      <RouterProvider router={router} />
+    </Providers>,
+  )
   return router
 }
 
 const title = (name: RegExp) => screen.findByRole('heading', { level: 1, name })
 
+const stubPointer = (isTouch: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: isTouch }))
+
+beforeEach(() => {
+  stubPointer(true)
+})
+
 describe('routes', () => {
   it.each([
     ['/', /bienvenido/i],
-    ['/play', /instrucciones/i],
     ['/done', /ahora toca esperar/i],
     ['/display', /piñata digital/i],
     ['/admin', /panel/i],
@@ -27,6 +39,31 @@ describe('routes', () => {
     renderAt(path)
 
     expect(await title(name)).toBeInTheDocument()
+  })
+
+  it('lazy loads /play for an attempt in progress', async () => {
+    const { attemptToken, rules } = startResponse
+    attemptStore.saveAttempt({ attemptToken, rules, score: null })
+
+    renderAt('/play')
+
+    expect(await title(/instrucciones/i)).toBeInTheDocument()
+  })
+
+  it.each(['/', '/play', '/done'])('sends a desktop from %s to the big screen', async (path) => {
+    stubPointer(false)
+    const router = renderAt(path)
+
+    expect(await title(/piñata digital/i)).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/display')
+  })
+
+  it('can force the mobile flow on a desktop with ?view=mobile', async () => {
+    stubPointer(false)
+
+    renderAt('/?view=mobile')
+
+    expect(await title(/bienvenido/i)).toBeInTheDocument()
   })
 
   it('redirects unknown paths to the registration', async () => {
@@ -57,7 +94,6 @@ describe('routes', () => {
     await userEvent.click(await screen.findByRole('button', { name: /recargar/i }))
 
     expect(reload).toHaveBeenCalledOnce()
-    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 })

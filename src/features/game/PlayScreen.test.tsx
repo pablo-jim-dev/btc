@@ -1,0 +1,256 @@
+import { act, fireEvent, screen } from '@testing-library/react'
+import { AxiosError } from 'axios'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { publicHttp } from '@/lib/api/http'
+import { finishResponse, startResponse } from '@/test/fixtures'
+import { mockAdapter, type MockReply } from '@/test/mockAdapter'
+import { emitHit, emitMotion, stubMotionPermission } from '@/test/motion'
+import { renderRoute } from '@/test/renderRoute'
+import { attemptStore, type StoredAttempt } from './attemptStore'
+import { SENSOR_PROBE_MS } from './motionPermission'
+import { PlayScreen } from './PlayScreen'
+
+let respond: () => MockReply
+const mock = mockAdapter(() => respond())
+const original = publicHttp.defaults.adapter
+
+const attempt: StoredAttempt = {
+  attemptToken: startResponse.attemptToken,
+  rules: startResponse.rules,
+  score: null,
+}
+
+const offline = (): MockReply => {
+  throw new AxiosError('Network Error', AxiosError.ERR_NETWORK)
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  publicHttp.defaults.adapter = mock.adapter
+  mock.requests.length = 0
+  respond = () => ({ status: 200, data: finishResponse })
+})
+
+afterEach(() => {
+  publicHttp.defaults.adapter = original
+})
+
+const setup = (saved: StoredAttempt = attempt) => {
+  attemptStore.saveAttempt(saved)
+  attemptStore.saveRegistrant({ name: 'Ana', lastname: 'Ruiz', email: 'ana@example.com' })
+  return renderRoute('/play', <PlayScreen />)
+}
+
+const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+const click = async (name: string) => {
+  fireEvent.click(screen.getByRole('button', { name }))
+  await pass(0)
+}
+const heading = () => screen.getByRole('heading', { level: 1 })
+const piñata = () => screen.getByRole('img', { name: /piñata/i })
+
+const grantSensors = async () => {
+  await click('Comenzar')
+  act(() => emitMotion({ x: 0, y: 0, z: 0 }))
+  await pass(0)
+}
+
+const countdown = async () => {
+  for (let second = 0; second < 3; second += 1) await pass(1_000)
+}
+
+const playRound = async (hits: number) => {
+  act(() => {
+    for (let i = 0; i < hits; i += 1) emitHit()
+  })
+  await pass(40_000)
+}
+
+const playThrough = async (hits: number) => {
+  await grantSensors()
+  await countdown()
+  await playRound(hits)
+}
+
+describe('PlayScreen', () => {
+  it('sends a visitor without an attempt to the registration', () => {
+    renderRoute('/play', <PlayScreen />)
+
+    expect(screen.getByText('ruta /')).toBeInTheDocument()
+  })
+
+  it('explains the game without promising a ranking', () => {
+    setup()
+
+    expect(heading()).toHaveTextContent('Instrucciones')
+    expect(screen.getByText(/40 segundos/)).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/puntajes|prototipo|menos tiempo|toca la piñata/i)
+  })
+
+  it('goes back to edit the data', async () => {
+    setup()
+
+    await click('Volver')
+
+    expect(screen.getByText('ruta /')).toBeInTheDocument()
+    expect(attemptStore.loadAttempt()).toBeNull()
+    expect(attemptStore.loadRegistrant()).not.toBeNull()
+  })
+
+  it('explains a denied permission and asks again on retry', async () => {
+    const requestPermission = stubMotionPermission('denied')
+    setup()
+
+    await click('Comenzar')
+    expect(screen.getByRole('alert')).toHaveTextContent(/permitir/i)
+    await click('Reintentar')
+
+    expect(requestPermission).toHaveBeenCalledTimes(2)
+  })
+
+  it('explains a device without sensor data', async () => {
+    setup()
+
+    await click('Comenzar')
+    expect(screen.getByRole('button', { name: /activando/i })).toBeDisabled()
+    await pass(SENSOR_PROBE_MS)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/sensor de movimiento/i)
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeEnabled()
+  })
+
+  it('explains a browser without motion support', async () => {
+    vi.stubGlobal('DeviceMotionEvent', undefined)
+    setup()
+
+    await click('Comenzar')
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/navegador/i)
+  })
+
+  it('counts down before the round', async () => {
+    setup()
+    await grantSensors()
+
+    expect(screen.getByRole('timer')).toHaveTextContent('3')
+    await pass(1_000)
+
+    expect(screen.getByRole('timer')).toHaveTextContent('2')
+  })
+
+  it('shows the time left and the hits while playing', async () => {
+    setup()
+    await grantSensors()
+    await countdown()
+    expect(heading()).toHaveTextContent('¡Golpea la piñata!')
+
+    act(() => {
+      for (let i = 0; i < 16; i += 1) emitHit()
+    })
+    await pass(800)
+
+    expect(screen.getByTestId('hits')).toHaveTextContent('16')
+    expect(screen.getByTestId('seconds')).toHaveTextContent('36')
+    expect(heading()).toHaveTextContent('¡Sigue golpeando!')
+    expect(piñata()).toHaveAttribute('data-stage', 'light')
+  })
+
+  it('keeps the same piñata mounted from the countdown to the break', async () => {
+    setup()
+    await grantSensors()
+    const first = piñata()
+
+    await countdown()
+    await playRound(2)
+
+    expect(piñata()).toBe(first)
+    expect(first).toHaveAttribute('data-stage', 'broken')
+  })
+
+  it('sends the score and goes to wait for the draw', async () => {
+    setup()
+    await playThrough(5)
+    expect(heading()).toHaveTextContent('¡Lo lograste!')
+    expect(screen.getByText('5 golpes')).toBeInTheDocument()
+    expect(attemptStore.loadAttempt()?.score).toBe(5)
+
+    await click('Continuar')
+    await pass(10)
+
+    expect(screen.getByText('ruta /done')).toBeInTheDocument()
+    expect(JSON.parse(String(mock.requests[0]?.data))).toEqual({
+      attemptToken: attempt.attemptToken,
+      score: 5,
+    })
+    expect(attemptStore.loadAttempt()).toBeNull()
+    expect(attemptStore.loadRegistrant()).toBeNull()
+  })
+
+  it('offers to repeat a round without hits instead of sending it', async () => {
+    setup()
+    await playThrough(0)
+
+    expect(screen.queryByRole('button', { name: 'Continuar' })).not.toBeInTheDocument()
+    expect(piñata()).toHaveAttribute('data-stage', 'intact')
+    await click('Repetir')
+
+    expect(screen.getByRole('timer')).toHaveTextContent('3')
+    expect(mock.requests).toHaveLength(0)
+  })
+
+  it('keeps the score and retries when offline', async () => {
+    respond = offline
+    setup()
+    await playThrough(4)
+    await click('Continuar')
+    await pass(100)
+    expect(screen.getByRole('alert')).toHaveTextContent(/sin conexión/i)
+    expect(attemptStore.loadAttempt()).toMatchObject({ score: 4 })
+
+    respond = () => ({ status: 200, data: finishResponse })
+    await click('Reintentar')
+    await pass(10)
+
+    expect(screen.getByText('ruta /done')).toBeInTheDocument()
+  })
+
+  it('resumes on the result after a reload', async () => {
+    setup({ ...attempt, score: 12 })
+
+    expect(heading()).toHaveTextContent('¡Lo lograste!')
+    await click('Continuar')
+    await pass(10)
+
+    expect(JSON.parse(String(mock.requests[0]?.data))).toMatchObject({ score: 12 })
+  })
+
+  it.each([
+    [410, 'ATTEMPT_EXPIRED'],
+    [404, 'ATTEMPT_NOT_FOUND'],
+  ])('starts over after %d %s', async (status, code) => {
+    respond = () => ({ status, data: { error: { code, message: code } } })
+    const router = setup({ ...attempt, score: 3 })
+
+    await click('Continuar')
+    await pass(10)
+
+    expect(router.state.location.pathname).toBe('/')
+    expect(router.state.location.state).toEqual({ notice: 'expired' })
+    expect(attemptStore.loadAttempt()).toBeNull()
+    expect(attemptStore.loadRegistrant()).not.toBeNull()
+  })
+
+  it('stops listening and clears its timers when it unmounts mid round', async () => {
+    const remove = vi.spyOn(window, 'removeEventListener')
+    const router = setup()
+    await grantSensors()
+    await countdown()
+
+    await act(() => router.navigate('/done'))
+    await pass(10)
+
+    expect(remove).toHaveBeenCalledWith('devicemotion', expect.any(Function))
+    expect(vi.getTimerCount()).toBe(0)
+    remove.mockRestore()
+  })
+})
