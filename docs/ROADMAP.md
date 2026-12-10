@@ -10,7 +10,7 @@
 | ------- | --------------------------------- | --------------------- | ------------------ |
 | 1.0     | Setup y contención de seguridad   | ✅ hecho (2026-12-09) | Ver "Notas de 1.0" |
 | 1.1     | Backend: refactor + dominio       | ✅ hecho (2026-12-09) | Ver "Notas de 1.1" |
-| 1.2     | Front: fundación                  | ⬜ pendiente          |                    |
+| 1.2     | Front: fundación                  | ✅ hecho (2026-12-09) | Ver "Notas de 1.2" |
 | 1.3     | Front: flujo móvil                | ⬜ pendiente          |                    |
 | 1.4     | Piñata 3D R3F                     | ⬜ pendiente          |                    |
 | 1.5     | Front: pantallas desktop          | ⬜ pendiente          |                    |
@@ -111,6 +111,51 @@ Pendiente / para puntos siguientes:
 - 1.7: keep-alive a `/health`; tras el evento se pueden borrar las colecciones legadas `users` y
   `winnerssnapshots` (la migración solo quita su índice).
 
+### Notas de 1.2 (2026-12-09)
+
+Hecho (front `release/2026`):
+
+- TypeScript 5.9 + React 19 + Tailwind v4. Fuera `@nextui-org/react`, `framer-motion`,
+  `react-confetti-explosion`, las pantallas JS y los PNG-texto. `npm audit` = 0.
+- Tokens del Figma en `src/styles/tokens.css`. Fuentes autoalojadas: **Rye** (título western),
+  **Barlow Condensed** (rótulos y CTA), **Barlow** (texto).
+- Assets en `src/assets` (índice `@/assets`): hero AVIF/WebP en 4 anchos, master, logos, piñata ×5
+  (480/960), icono agitar, texturas. 35 MB de originales → 2,5 MB.
+- UI kit en `src/ui`: Button, TextField, ErrorText, Card, RankRow, ScreenShell (móvil y desktop),
+  Title, Countdown, HeroImage.
+- `src/app`: rutas lazy (`/dev/pinata` fuera del build de producción), QueryClient + Toaster.
+- `src/config`: `VITE_API_URL` (termina en `/api/v1`) y `VITE_PUBLIC_URL` validadas al arrancar y
+  **al compilar**; cualquier `VITE_*PASSWORD|SECRET|TOKEN|KEY|CREDENTIAL` rompe el build.
+- `src/lib/api`: `ApiError` con `code`, respuestas validadas con zod, todos los endpoints de
+  `docs/API.md`, sesión admin en `sessionStorage` (se borra con un 401), descargas `.xlsx` por blob y
+  hooks de React Query.
+- Probado en navegador contra el backend local (Mongo en memoria + seeds): todos los endpoints,
+  incluido `finish` a los 40 s; capturas comparadas con los frames de Figma.
+- `/code-review` (high): 2 importantes y 4 menores, todos corregidos (con test salvo la
+  tipografía): tras un reset el sorteo borrado seguía en pantalla; el timeout de 30 s era menor que
+  el arranque en frío de Render (ahora 75 s); sin red las mutaciones quedaban en pausa; con la sesión
+  admin caducada los correos seguían en caché; `aria-describedby` y tamaños de texto fuera de tokens.
+- El MCP oficial de Figma agotó el cupo del plan Starter tras una consulta; tokens y assets se
+  leyeron con `figma-console` (Desktop Bridge, solo lectura).
+
+Para puntos siguientes:
+
+- Las rutas son pantallas provisionales (`PlaceholderScreen`).
+- Código legado de referencia: `git show origin/btc-2025:src/screens/Activity.jsx`
+  (`grantPermissions`, permiso de sensores en iOS).
+- 1.3: sin red, `start` y `finish` fallan con `NETWORK_ERROR` (no se pausan): la pantalla debe
+  ofrecer "Reintentar" y conservar el `attemptToken` y la puntuación.
+- 1.3: falta la detección móvil/desktop (`pointer: coarse` + `react-device-detect`, `?view=`).
+- 1.3 y 1.5: **el copy no puede prometer que la puntuación decide quién gana ni que habrá tabla de
+  puntajes** (la API no la expone; los ganadores salen por sorteo). Además de lo ya anotado en
+  "solo del prototipo", instrucciones `3:288` dice "Los puntajes más altos aparecerán en la
+  pantalla principal": cambiarlo.
+- 1.7: en Render (front) definir `VITE_API_URL` y `VITE_PUBLIC_URL` y borrar `VITE_API_URL_LOCAL`
+  (sin ellas el build falla y sigue sirviendo el despliegue anterior); rewrite SPA `/*` →
+  `/index.html`; cabeceras CSP.
+- Datos (fuera del código): 23 de los 33 premios de `prizes.json` tienen `vigencia` anterior al
+  evento. Confirmarlo con quien facilita la lista antes del sorteo.
+
 ## Decisiones
 
 - **2026-12-09** · Mecánica: agitar 40 s, un intento por correo; la puntuación (>0) es requisito y
@@ -127,6 +172,10 @@ Pendiente / para puntos siguientes:
 - **2026-12-09** · (1.1) Re-sorteo anula (no borra) el anterior; reset del evento borra participantes
   y sorteos, conserva lista permitida y premios. Pantalla pública: nombre + inicial del apellido.
 - **2026-12-09** · (1.1) Premios siguen siendo globales (por evento en 2.5).
+- **2026-12-09** · (1.2) `VITE_API_URL_LOCAL` desaparece: una sola `VITE_API_URL` por entorno
+  (`.env.development` trae los valores locales).
+- **2026-12-09** · (1.2) Las pantallas legadas se borraron en vez de adaptarlas: 1.3 y 1.5 las
+  reescriben.
 
 ---
 
@@ -271,9 +320,9 @@ Convenciones por punto: TDD (tests primero, ≥80% en lógica), archivos <400 l�
 
 ### 1.2 Front fundación
 
-- [ ] Migrar a TS y Tailwind v4. Tokens y fuentes con `get_design_context` y `get_variable_defs` del Figma; las fuentes salen del nodo de texto (título western + sans condensada).
-- [ ] Exportar assets con `download_assets`: hero master, logo BTC, logo Boots & Country, PNG de piñata ×5, icono agitar y texturas. Optimizar a WebP/AVIF; el hero va con `srcset`.
-- [ ] UI kit según los símbolos `3:17`–`3:34`. Router con lazy routes. API client tipado + React Query. Quitar deps muertas y PNG-texto.
+- [x] Migrar a TS y Tailwind v4. Tokens y fuentes con `get_design_context` y `get_variable_defs` del Figma; las fuentes salen del nodo de texto (título western + sans condensada).
+- [x] Exportar assets con `download_assets`: hero master, logo BTC, logo Boots & Country, PNG de piñata ×5, icono agitar y texturas. Optimizar a WebP/AVIF; el hero va con `srcset`.
+- [x] UI kit según los símbolos `3:17`–`3:34`. Router con lazy routes. API client tipado + React Query. Quitar deps muertas y PNG-texto.
 
 ### 1.3 Flujo móvil
 
