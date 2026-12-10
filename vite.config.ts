@@ -17,6 +17,11 @@ export default defineConfig(({ command, mode }) => {
       // `DEV_HTTPS=true npm run dev -- --host` para probar sensores en un móvil real.
       process.env.DEV_HTTPS === 'true' && mkcert(),
     ],
+    // Móvil real: la API local es HTTP y desde HTTPS se llama a través de este proxy.
+    // DEV_API_PROXY=http://localhost:3000 VITE_API_URL=https://<ip>:5173/api/v1 (ver CLAUDE.md)
+    server: process.env.DEV_API_PROXY
+      ? { proxy: { '/api': { target: process.env.DEV_API_PROXY, changeOrigin: true } } }
+      : undefined,
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },

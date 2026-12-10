@@ -30,6 +30,14 @@ npm run test:coverage  # cobertura v8 (umbral 80%)
 DEV_HTTPS=true npm run dev -- --host   # HTTPS local para probar sensores en un móvil real
 ```
 
+Móvil real contra el backend local (misma red; `<ip>` = IP de la Mac). Sin el proxy, el móvil
+llamaría a su propio `localhost`:
+
+```bash
+DEV_HTTPS=true DEV_API_PROXY=http://localhost:3000 \
+  VITE_API_URL=https://<ip>:5173/api/v1 VITE_PUBLIC_URL=https://<ip>:5173 npm run dev -- --host
+```
+
 Verificación de seguridad tras cada build: `npm run build && grep -ri "admin" dist/` solo puede
 mostrar nombres de rutas y pantallas, **nunca** contraseñas, tokens ni secretos.
 
@@ -40,12 +48,14 @@ src/
   app/            # App, routes (lazy), providers (QueryClient, Toaster), error de ruta
   config/         # envSchema.ts (zod, también valida en el build) · env.ts
   lib/api/        # client + errors (ApiError.code) · schemas/ · endpoints/ · hooks/ · adminSession
+  lib/safeStorage # sessionStorage que no rompe si el navegador lo bloquea
   ui/             # Button, TextField, ErrorText, Card, RankRow, ScreenShell, Title, Countdown, HeroImage
   assets/         # recursos del Figma optimizados; importar desde `@/assets`
   features/
-    registration/ # RegisterScreen, schema zod
-    game/         # gameMachine (reducer), useShakeDetector, useGameTimer, pantallas
-    pinata/       # <Pinata> {damage, hitSignal, broken, variant:'3d'|'2d'}; Pinata3D lazy + Pinata2D
+    registration/ # RegisterScreen, schema zod, enterGame (recarga en iOS)
+    game/         # gameMachine (reducer), shake (puro), useShakeDetector, useGameTimer, useWakeLock,
+                  # attemptStore (sessionStorage), pantallas
+    pinata/       # <Pinata> {damage, hitSignal, broken, variant:'3d'|'2d'}; damage.ts + Pinata2D (3D en 1.4)
     display/      # desktop: Welcome, QrRegister, Live, Finished, Results
     admin/        # Login, Dashboard, AllowlistTable, ImportDialog, NotInListTable, DrawPanel
   styles/         # tokens.css (@theme), index.css, fonts.ts
@@ -53,6 +63,7 @@ src/
 ```
 
 Rutas: móvil `/` → `/play` → `/done`; desktop `/display`; admin `/admin`; dev `/dev/pinata`.
+Las rutas móviles redirigen a `/display` en escritorio; `?view=mobile|desktop` lo fuerza.
 Los tests viven junto al código (`*.test.ts(x)`).
 
 - Las pantallas usan los hooks de `@/lib/api/hooks/*`; el copy de errores se decide por
