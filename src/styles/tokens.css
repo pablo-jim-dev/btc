@@ -41,6 +41,17 @@
   --text-body: 1.125rem;
   --text-body--line-height: 1.26;
 
+  /* 16 px mínimo: con menos, iOS hace zoom al enfocar el campo. */
+  --text-input: 1rem;
+  --text-input--line-height: 1.5;
+
+  --text-rank-position: 1.5rem;
+  --text-rank-position--line-height: 1.333;
+  --text-rank-name: 1.0625rem;
+  --text-rank-name--line-height: 1.5;
+  --text-rank-detail: 1rem;
+  --text-rank-detail--line-height: 1.5;
+
   --text-title: 2.4375rem;
   --text-title--line-height: 1.08;
 

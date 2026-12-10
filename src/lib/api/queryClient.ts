@@ -20,6 +20,8 @@ export const createQueryClient = ({ retryDelay }: QueryClientOptions = {}): Quer
       },
       mutations: {
         retry: false,
+        // Sin red debe fallar con NETWORK_ERROR (y poder reintentarse), no quedarse en pausa.
+        networkMode: 'always',
         ...(retryDelay === undefined ? {} : { retryDelay }),
       },
     },

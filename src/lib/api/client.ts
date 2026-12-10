@@ -2,8 +2,8 @@ import axios, { isAxiosError, type AxiosInstance, type AxiosRequestConfig } from
 import type { z } from 'zod'
 import { clientError, toApiError } from './errors'
 
-/** Holgado a propósito: la instancia de Render puede tardar en despertar. */
-export const REQUEST_TIMEOUT_MS = 30_000
+/** Mayor que el arranque en frío de Render (~50 s): abortar antes perdería respuestas válidas. */
+export const REQUEST_TIMEOUT_MS = 75_000
 const BEARER = 'Bearer '
 
 interface HttpClientOptions {

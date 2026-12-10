@@ -26,6 +26,19 @@ describe('TextField', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Correo no válido')
   })
 
+  it('keeps the error linked when the caller adds its own description', () => {
+    render(
+      <>
+        <p id='hint'>Usa tu correo del trabajo.</p>
+        <TextField label='Correo' error='Correo no válido' aria-describedby='hint' />
+      </>,
+    )
+
+    expect(screen.getByLabelText('Correo')).toHaveAccessibleDescription(
+      'Usa tu correo del trabajo. Correo no válido',
+    )
+  })
+
   it('keeps a provided id', () => {
     render(<TextField label='Correo' id='email' />)
 

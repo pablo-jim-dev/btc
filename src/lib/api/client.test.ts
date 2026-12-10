@@ -19,6 +19,12 @@ const setup = (handler: MockHandler, token: string | null = null) => {
 }
 
 describe('createHttpClient', () => {
+  it('waits long enough for a sleeping Render instance (about 50 s) to wake up', () => {
+    const client = createHttpClient({ baseURL: 'http://api.test' })
+
+    expect(client.defaults.timeout).toBeGreaterThanOrEqual(60_000)
+  })
+
   it('sends the Bearer token when there is one', async () => {
     const { client, requests } = setup(() => ({ status: 200, data: { ok: true } }), 'jwt')
 

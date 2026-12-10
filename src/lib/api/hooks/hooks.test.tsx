@@ -1,5 +1,6 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
+import { AxiosError } from 'axios'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as fx from '@/test/fixtures'
@@ -37,6 +38,7 @@ beforeEach(() => {
 
 afterEach(() => {
   client.clear()
+  onlineManager.setOnline(true)
   ;[publicHttp.defaults.adapter, adminHttp.defaults.adapter] = originals
 })
 
@@ -81,6 +83,18 @@ describe('public hooks', () => {
     )
 
     expect(mock.requests).toHaveLength(1)
+  })
+
+  it('fails instead of pausing when the phone is offline', async () => {
+    onlineManager.setOnline(false)
+    respond = () => {
+      throw new AxiosError('Network Error', AxiosError.ERR_NETWORK)
+    }
+    const { result } = renderHook(() => pub.useFinishAttempt(), { wrapper })
+
+    act(() => result.current.mutate({ attemptToken: 't', score: 5 }))
+
+    await waitFor(() => expect(result.current.error).toMatchObject({ code: 'NETWORK_ERROR' }))
   })
 
   it('starts an attempt once, without retries', async () => {
@@ -150,6 +164,25 @@ describe('admin hooks', () => {
     await act(() => result.current.mutateAsync(variables))
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.admin.all })
+  })
+
+  it('clears the deleted draw from a mounted panel after a reset', async () => {
+    let isReset = false
+    respond = (url) => {
+      if (url === '/admin/event/participants') {
+        isReset = true
+        return { status: 200, data: fx.resetResponse }
+      }
+      return isReset ? apiError(404, 'NO_DRAW') : { status: 200, data: fx.adminDraw }
+    }
+    adminSession.setToken('jwt')
+    const panel = renderHook(() => admin.useAdminDraw(), { wrapper })
+    const reset = renderHook(() => admin.useResetEvent(), { wrapper })
+    await waitFor(() => expect(panel.result.current.isSuccess).toBe(true))
+
+    await act(() => reset.result.current.mutateAsync('BORRAR btc-2026'))
+
+    await waitFor(() => expect(panel.result.current.data).toBeUndefined())
   })
 
   it('keeps the cache after a dry run import', async () => {
