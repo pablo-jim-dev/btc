@@ -34,7 +34,6 @@ export const Arena = ({ game }: { game: Game }) => {
           </p>
         )}
         <Pinata
-          variant='2d'
           damage={damageFromHits(count)}
           hitSignal={count}
           broken={isFinished && count > 0}

@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
+import { preloadPinata3D } from '@/features/pinata/loadPinata3D'
 import { Arena } from './Arena'
 import { attemptStore, type StoredAttempt } from './attemptStore'
 import { Instructions } from './Instructions'
@@ -9,6 +10,9 @@ const Round = ({ attempt }: { attempt: StoredAttempt }) => {
   const navigate = useNavigate()
   const game = useGame(attempt)
   const { phase, issue } = game.state
+
+  // Mientras lee las instrucciones se descarga la piñata 3D: al empezar ya está lista.
+  useEffect(preloadPinata3D, [])
 
   if (phase !== 'idle' && phase !== 'permission') return <Arena game={game} />
 

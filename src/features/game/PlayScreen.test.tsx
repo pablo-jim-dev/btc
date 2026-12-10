@@ -10,6 +10,12 @@ import { attemptStore, type StoredAttempt } from './attemptStore'
 import { SENSOR_PROBE_MS } from './motionPermission'
 import { PlayScreen } from './PlayScreen'
 
+const pinata3D = vi.hoisted(() => ({ preload: vi.fn() }))
+vi.mock('@/features/pinata/loadPinata3D', () => ({
+  preloadPinata3D: pinata3D.preload,
+  loadPinata3D: () => new Promise(() => undefined),
+}))
+
 let respond: () => MockReply
 const mock = mockAdapter(() => respond())
 const original = publicHttp.defaults.adapter
@@ -74,6 +80,14 @@ const playThrough = async (hits: number) => {
 }
 
 describe('PlayScreen', () => {
+  it('downloads the 3D piñata while the instructions are read', () => {
+    pinata3D.preload.mockClear()
+    setup()
+
+    expect(screen.getByRole('heading', { name: /instrucciones|cómo jugar/i })).toBeInTheDocument()
+    expect(pinata3D.preload).toHaveBeenCalledTimes(1)
+  })
+
   it('sends a visitor without an attempt to the registration', () => {
     renderRoute('/play', <PlayScreen />)
 
