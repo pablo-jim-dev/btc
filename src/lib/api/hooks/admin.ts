@@ -129,3 +129,6 @@ export const useDownloadTemplate = () =>
 
 export const useExportDraw = () =>
   useMutation({ mutationFn: () => api.exportDraw().then(saveFile) })
+
+export const useExportParticipants = () =>
+  useMutation({ mutationFn: () => api.exportParticipants().then(saveFile) })

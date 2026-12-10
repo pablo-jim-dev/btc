@@ -187,6 +187,30 @@ describe('event reset', () => {
     expect(body(api.calls(key)[0])).toEqual({ confirm: 'BORRAR btc-2026' })
   })
 
+  it('exports participants and allowlist as a backup before resetting', async () => {
+    Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    const { api, user } = await goTo(
+      { 'get /admin/participants/export.xlsx': () => ok(new Blob(['x'])) },
+      /evento/i,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Exportar participantes (XLSX)' }))
+
+    await waitFor(() => expect(click).toHaveBeenCalledOnce())
+    expect(api.calls('get /admin/participants/export.xlsx')).toHaveLength(1)
+  })
+
+  it('reminds to export before resetting', async () => {
+    const { user } = await goTo({}, /evento/i)
+
+    await user.click(await screen.findByRole('button', { name: 'Borrar participantes y sorteos' }))
+
+    expect(dialog(/reiniciar el evento/i).getByText(/exporta antes/i)).toHaveTextContent(
+      /participantes y los ganadores/i,
+    )
+  })
+
   it('explains INVALID_CONFIRMATION', async () => {
     const { user } = await goTo({ [key]: () => apiError(400, 'INVALID_CONFIRMATION') }, /evento/i)
 

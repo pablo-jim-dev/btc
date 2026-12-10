@@ -216,6 +216,7 @@ describe('admin hooks', () => {
   it.each([
     ['template', () => admin.useDownloadTemplate()],
     ['export', () => admin.useExportDraw()],
+    ['backup', () => admin.useExportParticipants()],
   ])('saves the downloaded %s', async (_label, useHook) => {
     respond = () => ({ status: 200, data: new Blob(['x']) })
     adminSession.setToken('jwt')

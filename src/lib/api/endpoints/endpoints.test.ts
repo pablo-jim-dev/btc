@@ -134,6 +134,7 @@ describe('admin endpoints', () => {
   it.each([
     ['template', admin.downloadTemplate, '/admin/allowlist/template.xlsx'],
     ['winners', admin.exportDraw, '/admin/draw/export.xlsx'],
+    ['participants backup', admin.exportParticipants, '/admin/participants/export.xlsx'],
   ])('downloads the %s as a blob named by Content-Disposition', async (_label, call, url) => {
     const blob = new Blob(['xlsx'])
     reply = {

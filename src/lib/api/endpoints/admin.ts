@@ -103,6 +103,10 @@ export const runDraw = async (input: { confirm: boolean }): Promise<AdminDraw> =
 export const exportDraw = (): Promise<DownloadedFile> =>
   fetchDownload(adminHttp, '/admin/draw/export.xlsx', 'ganadores.xlsx')
 
+/** Copia de seguridad: todos los participantes del evento + la lista permitida. */
+export const exportParticipants = (): Promise<DownloadedFile> =>
+  fetchDownload(adminHttp, '/admin/participants/export.xlsx', 'participantes.xlsx')
+
 export const resetEvent = (confirm: string): Promise<ResetResponse> =>
   request(adminHttp, resetResponseSchema, {
     method: 'delete',
