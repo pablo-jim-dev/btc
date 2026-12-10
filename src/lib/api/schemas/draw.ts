@@ -1,0 +1,40 @@
+import { z } from 'zod'
+import { countSchema, isoDateSchema } from './common'
+
+export const prizeSchema = z.object({
+  rank: z.int(),
+  cadena: z.string().optional(),
+  clasificacion: z.string().optional(),
+  hotel: z.string().optional(),
+  descripcion: z.string().optional(),
+  noches: z.number().optional(),
+  vigencia: z.string().optional(),
+})
+
+/** Vista pública: sin email, id ni score (zod descarta cualquier campo extra). */
+export const publicWinnerSchema = z.object({
+  position: z.int().positive(),
+  name: z.string(),
+  lastnameInitial: z.string(),
+  prize: prizeSchema,
+})
+
+export const publicDrawSchema = z.object({
+  id: z.string(),
+  createdAt: isoDateSchema,
+  winners: z.array(publicWinnerSchema),
+})
+
+export const latestDrawResponseSchema = z.object({ draw: publicDrawSchema })
+
+export const publicStatsSchema = z.object({
+  eventSlug: z.string(),
+  registered: countSchema,
+  finished: countSchema,
+  drawAvailable: z.boolean(),
+})
+
+export type Prize = z.infer<typeof prizeSchema>
+export type PublicWinner = z.infer<typeof publicWinnerSchema>
+export type PublicDraw = z.infer<typeof publicDrawSchema>
+export type PublicStats = z.infer<typeof publicStatsSchema>

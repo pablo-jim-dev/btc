@@ -1,0 +1,65 @@
+/*
+ * Tokens del Figma (fileKey 4MK4weu4eJCjDSntza6R20, página "Componentes").
+ * `static` publica todas las variables aunque ninguna clase las use: en Fase 2 el tema
+ * por evento las sobrescribe en tiempo de ejecución.
+ */
+@theme static {
+  /* Paleta de campaña (variables Color/*) */
+  --color-ink: #160f0e;
+  --color-rust: #301c16;
+  --color-gold: #f1ba68;
+  --color-pale: #ffe2a8;
+  --color-text: #fff1db;
+  --color-muted: #d6bfa6;
+  --color-line: #6a4834;
+  --color-red: #ffad97;
+
+  /* Título western + sans condensada + sans de texto */
+  --font-display: 'Rye', Georgia, serif;
+  --font-condensed: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-sans: 'Barlow', system-ui, sans-serif;
+
+  --radius-row: 5px;
+  --radius-field: 6px;
+  --radius-cta: 7px;
+  --radius-card: 12px;
+
+  --text-eyebrow: 0.9375rem;
+  --text-eyebrow--line-height: 1.26;
+  --text-eyebrow--letter-spacing: 0.1em;
+  --text-eyebrow--font-weight: 700;
+
+  --text-cta: 1.125rem;
+  --text-cta--line-height: 1.2;
+  --text-cta--letter-spacing: 0.04em;
+  --text-cta--font-weight: 700;
+
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.26;
+  --text-label--font-weight: 700;
+
+  --text-body: 1.125rem;
+  --text-body--line-height: 1.26;
+
+  --text-title: 2.4375rem;
+  --text-title--line-height: 1.08;
+
+  --text-hero: clamp(3rem, 6.1vw, 5.5rem);
+  --text-hero--line-height: 1.08;
+
+  --text-countdown: 8.25rem;
+  --text-countdown--line-height: 1.08;
+
+  --animate-pop: pop 0.45s ease-out;
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(1.35);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+}

@@ -11,48 +11,55 @@ entre quienes jugaron y están en la lista de correos permitidos.
 
 ## Stack
 
-Actual (legado `btc-2025`): React 18 + Vite 6 (JS), Tailwind v3, react-router 7, axios, sonner,
-framer-motion/motion, react-device-detect.
-
-Objetivo (punto 1.2): TypeScript, React 19, Tailwind v4 (tokens del Figma en `@theme`),
-`motion/react`, `@tanstack/react-query`, `zod`, `axios`, `sonner`, `qrcode.react`,
-`three` + `@react-three/fiber` v9 + `@react-three/drei`. Se eliminan `@nextui-org/react`,
-`framer-motion` y `react-confetti-explosion`.
+TypeScript 5.9, React 19, Vite 6, Tailwind v4 (tokens del Figma en `src/styles/tokens.css`),
+react-router 7, `@tanstack/react-query`, `zod` 4, `axios`, `sonner`, `motion` (`motion/react`),
+`react-device-detect`, `qrcode.react`, `three` + `@react-three/fiber` v9 + `@react-three/drei`.
+Tests: Vitest + Testing Library. Alias `@/*` → `src/*`.
 
 ## Comandos
 
 ```bash
-npm run dev            # Vite dev server
-npm run build          # build de producción → dist/
-npm run lint           # ESLint
+npm run dev            # Vite dev server (valores por defecto en .env.development)
+npm run build          # tsc -b + vite build → dist/ (falla sin VITE_API_URL y VITE_PUBLIC_URL)
+npm run typecheck
+npm run lint           # ESLint (typescript-eslint)
 npm run format         # Prettier --write (format:check para CI)
 npm test               # Vitest (jsdom + Testing Library)
 npm run test:watch
-npm run test:coverage  # cobertura v8
+npm run test:coverage  # cobertura v8 (umbral 80%)
+DEV_HTTPS=true npm run dev -- --host   # HTTPS local para probar sensores en un móvil real
 ```
 
-Verificación de seguridad tras cada build: `npm run build && grep -ri "admin" dist/` debe estar vacío.
+Verificación de seguridad tras cada build: `npm run build && grep -ri "admin" dist/` solo puede
+mostrar nombres de rutas y pantallas, **nunca** contraseñas, tokens ni secretos.
 
-## Estructura objetivo (Fase 1)
+## Estructura (Fase 1)
 
 ```
 src/
-  app/            # App, router (lazy routes), providers (QueryClient, Toaster)
-  config/env.ts   # VITE_API_URL validado con zod
-  lib/api/        # cliente axios + mapeo de errores, endpoints tipados
-  ui/             # Button, TextField, Card, RankRow, ScreenShell, Countdown
+  app/            # App, routes (lazy), providers (QueryClient, Toaster), error de ruta
+  config/         # envSchema.ts (zod, también valida en el build) · env.ts
+  lib/api/        # client + errors (ApiError.code) · schemas/ · endpoints/ · hooks/ · adminSession
+  ui/             # Button, TextField, ErrorText, Card, RankRow, ScreenShell, Title, Countdown, HeroImage
+  assets/         # recursos del Figma optimizados; importar desde `@/assets`
   features/
-    registration/ # RegisterScreen, schema zod, useStartAttempt
+    registration/ # RegisterScreen, schema zod
     game/         # gameMachine (reducer), useShakeDetector, useGameTimer, pantallas
     pinata/       # <Pinata> {damage, hitSignal, broken, variant:'3d'|'2d'}; Pinata3D lazy + Pinata2D
     display/      # desktop: Welcome, QrRegister, Live, Finished, Results
     admin/        # Login, Dashboard, AllowlistTable, ImportDialog, NotInListTable, DrawPanel
-  styles/         # tokens.css, fuentes
-  test/           # setup de Vitest
+  styles/         # tokens.css (@theme), index.css, fonts.ts
+  test/           # setup, mockAdapter (axios), fixtures de docs/API.md
 ```
 
 Rutas: móvil `/` → `/play` → `/done`; desktop `/display`; admin `/admin`; dev `/dev/pinata`.
-Los tests viven junto al código (`*.test.tsx`).
+Los tests viven junto al código (`*.test.ts(x)`).
+
+- Las pantallas usan los hooks de `@/lib/api/hooks/*`; el copy de errores se decide por
+  `error.code` (`isApiError(error, 'ALREADY_PLAYED')`), nunca por el texto.
+- Las clases de color y tipografía salen de los tokens (`bg-rust`, `text-gold`, `font-display`,
+  `text-eyebrow`…): no escribir hex sueltos.
+- `PlaceholderScreen` es provisional: bórralo cuando no quede ninguna pantalla que lo use.
 
 ## Reglas
 

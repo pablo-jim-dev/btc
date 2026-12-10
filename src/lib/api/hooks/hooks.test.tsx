@@ -1,0 +1,196 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as fx from '@/test/fixtures'
+import { mockAdapter, type MockReply } from '@/test/mockAdapter'
+import { adminSession } from '../adminSession'
+import { adminHttp, publicHttp } from '../http'
+import { createQueryClient } from '../queryClient'
+import * as admin from './admin'
+import * as pub from './public'
+import { queryKeys } from './queryKeys'
+
+let respond: (url: string) => MockReply
+const mock = mockAdapter((config) => respond(config.url ?? ''))
+const originals = [publicHttp.defaults.adapter, adminHttp.defaults.adapter]
+let client: QueryClient
+
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={client}>{children}</QueryClientProvider>
+)
+
+type MutationHook = () => { mutateAsync: (input: unknown) => Promise<unknown> }
+type QueryHook = () => { isSuccess: boolean }
+
+const apiError = (status: number, code: string): MockReply => ({
+  status,
+  data: { error: { code, message: code } },
+})
+
+beforeEach(() => {
+  publicHttp.defaults.adapter = mock.adapter
+  adminHttp.defaults.adapter = mock.adapter
+  mock.requests.length = 0
+  client = createQueryClient({ retryDelay: 0 })
+})
+
+afterEach(() => {
+  client.clear()
+  ;[publicHttp.defaults.adapter, adminHttp.defaults.adapter] = originals
+})
+
+describe('public hooks', () => {
+  it('does not retry a 404 NO_DRAW', async () => {
+    respond = () => apiError(404, 'NO_DRAW')
+
+    const { result } = renderHook(() => pub.useLatestDraw(), { wrapper })
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error).toMatchObject({ code: 'NO_DRAW' })
+    expect(mock.requests).toHaveLength(1)
+  })
+
+  it('retries a server failure twice', async () => {
+    respond = () => apiError(500, 'INTERNAL_ERROR')
+
+    const { result } = renderHook(() => pub.usePublicStats(), { wrapper })
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(mock.requests).toHaveLength(3)
+  })
+
+  it('retries finish after ATTEMPT_CHANGED', async () => {
+    respond = () =>
+      mock.requests.length === 1
+        ? apiError(409, 'ATTEMPT_CHANGED')
+        : { status: 200, data: fx.finishResponse }
+    const { result } = renderHook(() => pub.useFinishAttempt(), { wrapper })
+
+    await act(() => result.current.mutateAsync({ attemptToken: 't', score: 5 }))
+
+    expect(mock.requests).toHaveLength(2)
+  })
+
+  it('does not retry finish after INVALID_SCORE', async () => {
+    respond = () => apiError(422, 'INVALID_SCORE')
+    const { result } = renderHook(() => pub.useFinishAttempt(), { wrapper })
+
+    await act(() =>
+      expect(result.current.mutateAsync({ attemptToken: 't', score: 0 })).rejects.toThrow(),
+    )
+
+    expect(mock.requests).toHaveLength(1)
+  })
+
+  it('starts an attempt once, without retries', async () => {
+    respond = () => apiError(500, 'INTERNAL_ERROR')
+    const { result } = renderHook(() => pub.useStartAttempt(), { wrapper })
+
+    await act(() =>
+      expect(
+        result.current.mutateAsync({ name: 'A', lastname: 'B', email: 'a@b.co' }),
+      ).rejects.toThrow(),
+    )
+
+    expect(mock.requests).toHaveLength(1)
+  })
+})
+
+describe('admin hooks', () => {
+  it('stays idle without a session and fetches once logged in', async () => {
+    respond = (url) =>
+      url === '/admin/login'
+        ? { status: 200, data: fx.loginResponse }
+        : { status: 200, data: fx.adminStats }
+    const { result } = renderHook(
+      () => ({ login: admin.useAdminLogin(), stats: admin.useAdminStats() }),
+      { wrapper },
+    )
+    expect(result.current.stats.fetchStatus).toBe('idle')
+
+    await act(() => result.current.login.mutateAsync('password'))
+
+    await waitFor(() => expect(result.current.stats.data).toEqual(fx.adminStats))
+    expect(adminSession.getToken()).toBe(fx.loginResponse.token)
+  })
+
+  it('removes cached admin data on logout', () => {
+    adminSession.setToken('jwt')
+    client.setQueryData(queryKeys.admin.stats, fx.adminStats)
+    const { result } = renderHook(() => admin.useAdminLogout(), { wrapper })
+
+    act(() => result.current())
+
+    expect(adminSession.getToken()).toBeNull()
+    expect(client.getQueryData(queryKeys.admin.stats)).toBeUndefined()
+  })
+
+  it.each([
+    [
+      'add',
+      () => admin.useAddAllowed(),
+      { email: 'a@b.co' },
+      { status: 201, data: fx.allowedEmail },
+    ],
+    ['remove', () => admin.useRemoveAllowed(), 'a@b.co', { status: 204, data: '' }],
+    ['draw', () => admin.useRunDraw(), { confirm: false }, { status: 201, data: fx.adminDraw }],
+    [
+      'reset',
+      () => admin.useResetEvent(),
+      'BORRAR btc-2026',
+      { status: 200, data: fx.resetResponse },
+    ],
+  ])('invalidates admin queries after %s', async (_label, useHook, variables, response) => {
+    respond = () => response
+    adminSession.setToken('jwt')
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    const { result } = renderHook(useHook as MutationHook, { wrapper })
+
+    await act(() => result.current.mutateAsync(variables))
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.admin.all })
+  })
+
+  it('keeps the cache after a dry run import', async () => {
+    respond = () => ({ status: 200, data: { ...fx.importReport, dryRun: true } })
+    adminSession.setToken('jwt')
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    const { result } = renderHook(() => admin.useImportAllowlist(), { wrapper })
+
+    await act(() =>
+      result.current.mutateAsync({ file: new File(['x'], 'a.csv'), mode: 'merge', dryRun: true }),
+    )
+
+    expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['allowlist', () => admin.useAllowlist({ page: 1 }), fx.allowlistPage],
+    ['participants', () => admin.useAdminParticipants({}), fx.participantsPage],
+    ['draw', () => admin.useAdminDraw(), fx.adminDraw],
+  ])('fetches %s with a session', async (_label, useHook, data) => {
+    respond = () => ({ status: 200, data })
+    adminSession.setToken('jwt')
+
+    const { result } = renderHook(useHook as QueryHook, { wrapper })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+  })
+
+  it.each([
+    ['template', () => admin.useDownloadTemplate()],
+    ['export', () => admin.useExportDraw()],
+  ])('saves the downloaded %s', async (_label, useHook) => {
+    respond = () => ({ status: 200, data: new Blob(['x']) })
+    adminSession.setToken('jwt')
+    Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    const { result } = renderHook(useHook, { wrapper })
+
+    await act(() => result.current.mutateAsync())
+
+    expect(click).toHaveBeenCalledOnce()
+    click.mockRestore()
+  })
+})

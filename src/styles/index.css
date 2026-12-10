@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@layer base {
+  html {
+    background-color: var(--color-ink);
+    color: var(--color-text);
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
