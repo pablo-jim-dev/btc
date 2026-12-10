@@ -11,7 +11,7 @@
 | 1.0     | Setup y contención de seguridad   | ✅ hecho (2026-12-09) | Ver "Notas de 1.0" |
 | 1.1     | Backend: refactor + dominio       | ✅ hecho (2026-12-09) | Ver "Notas de 1.1" |
 | 1.2     | Front: fundación                  | ✅ hecho (2026-12-09) | Ver "Notas de 1.2" |
-| 1.3     | Front: flujo móvil                | ⬜ pendiente          |                    |
+| 1.3     | Front: flujo móvil                | ✅ hecho (2026-12-09) | Ver "Notas de 1.3" |
 | 1.4     | Piñata 3D R3F                     | ⬜ pendiente          |                    |
 | 1.5     | Front: pantallas desktop          | ⬜ pendiente          |                    |
 | 1.6     | Front: panel admin                | ⬜ pendiente          |                    |
@@ -156,6 +156,53 @@ Para puntos siguientes:
 - Datos (fuera del código): 23 de los 33 premios de `prizes.json` tienen `vigencia` anterior al
   evento. Confirmarlo con quien facilita la lista antes del sorteo.
 
+### Notas de 1.3 (2026-12-09)
+
+Hecho (front `release/2026`):
+
+- `/` → `/play` → `/done` según los frames móviles. `gameMachine` (reducer puro), `shake.ts` (un
+  golpe por pico), `useShakeDetector` (UI a ~18 fps por rAF), `useGameTimer` (contra el reloj),
+  `useWakeLock` y `attemptStore` (`sessionStorage`, con respaldo en memoria).
+- Permiso de sensores en el clic de "Comenzar" + sonda de 2,5 s: sin lecturas → "sin sensores".
+- `ALREADY_PLAYED` → "Ya participaste"; `ATTEMPT_EXPIRED|NOT_FOUND` → registro precargado;
+  sin red → "Reintentar" conservando token y puntuación (también tras recargar).
+- Rutas móviles en escritorio → `/display`; `?view=mobile|desktop` lo fuerza (se recuerda).
+- 289 tests, cobertura ≈99 % líneas / 97 % ramas. Build sin secretos.
+- Probado en Chrome a 390×844 contra el backend local (Mongo en memoria) con sensor simulado:
+  flujo completo, envío sin red y reintento, mismo correo, y la carga nueva con UA de iPhone.
+- `/code-review` (high): 4 importantes y 1 menor, corregidos con test — segundo `start` mientras
+  cargaba el juego anulaba el token; se podía jugar una ronda ya caducada; en iOS se podía volver
+  al formulario enviado; el wake lock no se recuperaba; invisibles pegados en el correo.
+
+Cosas que no estaban en el diseño:
+
+- **iOS "Deshacer escritura"**: al agitar con texto tecleado, iOS abre ese aviso. Tras el registro,
+  en iPhone/iPad se recarga `/` (que reanuda en `/play`), como hacía la app de 2025.
+- **Chrome 158 también expone `DeviceMotionEvent.requestPermission`**: no sirve para detectar iOS.
+- **Pantalla encendida** (Wake Lock): el bloqueo automático de iOS (30 s) es menor que la ronda.
+
+**Para 1.4:**
+
+- API en `features/pinata/types.ts`: `{damage 0..1, hitSignal, broken, variant, className}`.
+  `Pinata.tsx` devuelve siempre `Pinata2D`: ahí se decide 3D/2D. `Arena.tsx` y `DoneScreen.tsx`
+  pasan `variant='2d'`.
+- `Arena.tsx` mantiene la **misma instancia** desde la cuenta hasta la rotura (hay test): el canvas
+  no se recrea y `broken: false → true` es el momento de la explosión. En la cuenta mide 176 px,
+  jugando 272 y rota 282 (menos en pantallas bajas).
+- `hitSignal` es el nº de golpes (≤ ~6/s); en la ronda sube como mucho cada 55 ms.
+- `damage = golpes / 100` (`damage.ts`): leve ≥15 golpes, media ≥40, avanzada ≥75. Nunca rompe.
+- `/done` monta la piñata ya rota (`broken` desde el inicio, sin animación de rotura).
+
+Pendiente para 1.7:
+
+- **Dispositivos reales** (no probado en ninguno): permiso en iOS Safari y Android Chrome, que no
+  aparezca "Deshacer escritura", pantalla encendida y **calibrar el umbral de golpe**
+  (`HIT_THRESHOLD = 12 m/s²` en `features/game/shake.ts`).
+- Render: el rewrite SPA `/*` → `/index.html` es imprescindible (sin él, recargar `/play` da 404).
+- Ya se puede desplegar el back de `release/2026`, **a la vez que este front**. El aviso de "no
+  desplegar" al final de `btc-backend/docs/API.md` quedó obsoleto.
+- Chunk principal 585 kB (189 kB gzip); `react-device-detect` aporta ~14 kB gzip.
+
 ## Decisiones
 
 - **2026-12-09** · Mecánica: agitar 40 s, un intento por correo; la puntuación (>0) es requisito y
@@ -176,6 +223,9 @@ Para puntos siguientes:
   (`.env.development` trae los valores locales).
 - **2026-12-09** · (1.2) Las pantallas legadas se borraron en vez de adaptarlas: 1.3 y 1.5 las
   reescriben.
+- **2026-12-09** · (1.3) Un golpe = un pico de aceleración (umbral 12 m/s², rearme < 7, ≥160 ms
+  entre golpes). La rotura solo ocurre al acabar el tiempo; con 0 golpes se repite, sin enviar.
+- **2026-12-09** · (1.3) No se empieza una ronda si quedan < 70 s de la ventana de 15 min.
 
 ---
 
@@ -326,9 +376,9 @@ Convenciones por punto: TDD (tests primero, ≥80% en lógica), archivos <400 l�
 
 ### 1.3 Flujo móvil
 
-- [ ] Pantallas del Figma `10:872`: registro + error inline, instrucciones (permiso iOS en el clic de "Comenzar"), cuenta 3-2-1, juego (tiempo restante + puntuación + golpes), piñata rota con score + "Continuar" (`finish`), espera y "ya participaste" (409).
-- [ ] `gameMachine` + `useShakeDetector` + `useGameTimer` con tests unitarios (mock de `DeviceMotionEvent`).
-- [ ] Persistencia de `attemptToken` en `sessionStorage` para reanudar.
+- [x] Pantallas del Figma `10:872`: registro + error inline, instrucciones (permiso iOS en el clic de "Comenzar"), cuenta 3-2-1, juego (tiempo restante + puntuación + golpes), piñata rota con score + "Continuar" (`finish`), espera y "ya participaste" (409).
+- [x] `gameMachine` + `useShakeDetector` + `useGameTimer` con tests unitarios (mock de `DeviceMotionEvent`).
+- [x] Persistencia de `attemptToken` en `sessionStorage` para reanudar.
 
 ### 1.4 Piñata 3D
 
