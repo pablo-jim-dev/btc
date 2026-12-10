@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { adminSession } from './adminSession'
 
 describe('adminSession', () => {
@@ -32,5 +32,23 @@ describe('adminSession', () => {
     adminSession.setToken('b')
 
     expect(listener).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the session in memory when the browser blocks storage', () => {
+    onTestFinished(() => {
+      vi.restoreAllMocks()
+    })
+    const blocked = () => {
+      throw new DOMException('Blocked', 'SecurityError')
+    }
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked)
+
+    expect(adminSession.getToken()).toBeNull()
+    adminSession.setToken('jwt-memory')
+    expect(adminSession.getToken()).toBe('jwt-memory')
+    adminSession.clear()
+    expect(adminSession.getToken()).toBeNull()
   })
 })
