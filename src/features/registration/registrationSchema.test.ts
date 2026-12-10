@@ -31,6 +31,12 @@ describe('validateRegistration', () => {
     expect(validateRegistration({ ...valid, email: 'josé+btc@correo.mx' }).data).toBeDefined()
   })
 
+  it('drops invisible characters pasted inside the email, like the server', () => {
+    const result = validateRegistration({ ...valid, email: 'ana @exam​ple.com﻿' })
+
+    expect(result.data?.email).toBe('ana@example.com')
+  })
+
   it('limits the names to 60 characters', () => {
     const result = validateRegistration({ ...valid, lastname: 'a'.repeat(61) })
 

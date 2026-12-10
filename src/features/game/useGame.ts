@@ -1,5 +1,6 @@
 import { useReducer } from 'react'
-import { attemptStore, type StoredAttempt } from './attemptStore'
+import { useRestartAttempt } from './useRestartAttempt'
+import { attemptStore, hasTimeToPlay, type StoredAttempt } from './attemptStore'
 import { gameReducer, initGame } from './gameMachine'
 import { requestMotionAccess } from './motionPermission'
 import { useGameTimer } from './useGameTimer'
@@ -24,6 +25,9 @@ export const useGame = (attempt: StoredAttempt) => {
     },
   })
   useWakeLock(isPlaying || state.phase === 'countdown')
+  const restart = useRestartAttempt()
+  /** Antes de cada ronda: si ya no se podrá enviar, mejor volver a registrarse ahora. */
+  const ifStillValid = (play: () => void) => (hasTimeToPlay(attempt) ? play() : restart())
   const submission = useSubmitScore({
     attemptToken: attempt.attemptToken,
     onSubmitted: () => dispatch({ type: 'SUBMITTED' }),
@@ -35,12 +39,13 @@ export const useGame = (attempt: StoredAttempt) => {
     secondsLeft,
     submission,
     /** Llamar desde el `onClick`: iOS exige que el permiso salga del gesto. */
-    requestSensors: () => {
-      dispatch({ type: 'REQUEST_PERMISSION' })
-      void requestMotionAccess().then((access) => dispatch({ type: 'PERMISSION_RESULT', access }))
-    },
+    requestSensors: () =>
+      ifStillValid(() => {
+        dispatch({ type: 'REQUEST_PERMISSION' })
+        void requestMotionAccess().then((access) => dispatch({ type: 'PERMISSION_RESULT', access }))
+      }),
     startRound: () => dispatch({ type: 'COUNTDOWN_DONE' }),
-    replay: () => dispatch({ type: 'REPLAY' }),
+    replay: () => ifStillValid(() => dispatch({ type: 'REPLAY' })),
   }
 }
 

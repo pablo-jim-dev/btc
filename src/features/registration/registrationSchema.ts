@@ -7,6 +7,8 @@ const MAX_EMAIL_LENGTH = 254
 /** El mismo criterio que el servidor (`lib/email.ts`): no rechazar lo que él acepta. */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/
 const INVALID_EMAIL = 'Escribe un correo válido, como nombre@correo.com'
+/** Anchura cero, BOM y NBSP que se cuelan al pegar desde hojas de cálculo o mensajes. */
+const INVISIBLE_CHARS = /[\u200B-\u200D\u2060\uFEFF\u00A0]/g
 
 const personName = z
   .string()
@@ -19,10 +21,8 @@ export const registrationSchema = z.object({
   lastname: personName,
   email: z
     .string()
-    .trim()
-    .toLowerCase()
-    .max(MAX_EMAIL_LENGTH, INVALID_EMAIL)
-    .regex(EMAIL_PATTERN, INVALID_EMAIL),
+    .transform((value) => value.replace(INVISIBLE_CHARS, '').trim().toLowerCase())
+    .pipe(z.string().max(MAX_EMAIL_LENGTH, INVALID_EMAIL).regex(EMAIL_PATTERN, INVALID_EMAIL)),
 })
 
 export type Registrant = z.infer<typeof registrationSchema>

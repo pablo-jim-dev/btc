@@ -1,9 +1,12 @@
-import { screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
+import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { attemptStore } from '@/features/game/attemptStore'
 import { publicHttp } from '@/lib/api/http'
+import { createQueryClient } from '@/lib/api/queryClient'
 import { startResponse } from '@/test/fixtures'
 import { mockAdapter, type MockReply } from '@/test/mockAdapter'
 import { renderRoute } from '@/test/renderRoute'
@@ -91,6 +94,7 @@ describe('RegisterScreen', () => {
       attemptToken: startResponse.attemptToken,
       rules: startResponse.rules,
       score: null,
+      startedAt: expect.any(Number),
     })
     expect(attemptStore.loadRegistrant()?.email).toBe('ana@example.com')
   })
@@ -108,6 +112,26 @@ describe('RegisterScreen', () => {
     expect(mock.requests).toHaveLength(1)
     resolve(created)
     expect(await screen.findByText('ruta /play')).toBeInTheDocument()
+  })
+
+  it('does not send a second start while the game screen is loading', async () => {
+    const router = createMemoryRouter([
+      { path: '/', element: <RegisterScreen /> },
+      { path: '/play', loader: () => new Promise(() => undefined), element: <p>juego</p> },
+    ])
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+
+    await fillAndSubmit(user)
+    await waitFor(() => expect(router.state.navigation.state).toBe('loading'))
+    await user.type(field(/correo/i), '{Enter}')
+
+    expect(submitButton()).toBeDisabled()
+    expect(mock.requests).toHaveLength(1)
   })
 
   it('tells a returning player they already played', async () => {
@@ -161,6 +185,7 @@ describe('RegisterScreen', () => {
       attemptToken: startResponse.attemptToken,
       rules: startResponse.rules,
       score: null,
+      startedAt: Date.now(),
     })
 
     setup()

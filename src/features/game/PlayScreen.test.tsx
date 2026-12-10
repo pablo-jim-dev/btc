@@ -18,6 +18,7 @@ const attempt: StoredAttempt = {
   attemptToken: startResponse.attemptToken,
   rules: startResponse.rules,
   score: null,
+  startedAt: 0,
 }
 
 const offline = (): MockReply => {
@@ -35,8 +36,8 @@ afterEach(() => {
   publicHttp.defaults.adapter = original
 })
 
-const setup = (saved: StoredAttempt = attempt) => {
-  attemptStore.saveAttempt(saved)
+const setup = (saved: Partial<StoredAttempt> = {}) => {
+  attemptStore.saveAttempt({ ...attempt, startedAt: Date.now(), ...saved })
   attemptStore.saveRegistrant({ name: 'Ana', lastname: 'Ruiz', email: 'ana@example.com' })
   return renderRoute('/play', <PlayScreen />)
 }
@@ -215,7 +216,7 @@ describe('PlayScreen', () => {
   })
 
   it('resumes on the result after a reload', async () => {
-    setup({ ...attempt, score: 12 })
+    setup({ score: 12 })
 
     expect(heading()).toHaveTextContent('¡Lo lograste!')
     await click('Continuar')
@@ -229,7 +230,7 @@ describe('PlayScreen', () => {
     [404, 'ATTEMPT_NOT_FOUND'],
   ])('starts over after %d %s', async (status, code) => {
     respond = () => ({ status, data: { error: { code, message: code } } })
-    const router = setup({ ...attempt, score: 3 })
+    const router = setup({ score: 3 })
 
     await click('Continuar')
     await pass(10)
@@ -238,6 +239,27 @@ describe('PlayScreen', () => {
     expect(router.state.location.state).toEqual({ notice: 'expired' })
     expect(attemptStore.loadAttempt()).toBeNull()
     expect(attemptStore.loadRegistrant()).not.toBeNull()
+  })
+
+  it('does not start a round that could no longer be sent', async () => {
+    const requestPermission = stubMotionPermission('granted')
+    const router = setup({ startedAt: Date.now() - 20 * 60_000 })
+
+    await click('Comenzar')
+
+    expect(router.state.location.state).toEqual({ notice: 'expired' })
+    expect(attemptStore.loadAttempt()).toBeNull()
+    expect(requestPermission).not.toHaveBeenCalled()
+  })
+
+  it('does not repeat a round once the attempt is about to expire', async () => {
+    const router = setup()
+    await playThrough(0)
+    await pass(14 * 60_000)
+
+    await click('Repetir')
+
+    expect(router.state.location.state).toEqual({ notice: 'expired' })
   })
 
   it('stops listening and clears its timers when it unmounts mid round', async () => {

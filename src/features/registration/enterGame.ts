@@ -2,6 +2,8 @@ import type { NavigateFunction } from 'react-router'
 import { attemptStore } from '@/features/game/attemptStore'
 
 const PLAY_PATH = '/play'
+/** Existe en cualquier hosting, sin depender del rewrite de la SPA; reanuda en `/play`. */
+const RELOAD_PATH = '/'
 
 /**
  * iPhone, iPad o iPod (un iPad moderno se presenta como Mac táctil). No sirve mirar
@@ -14,10 +16,11 @@ const isAppleTouchDevice = (): boolean =>
 /**
  * iOS ofrece «Deshacer escritura» al agitar si la página tiene texto tecleado, y solo una
  * carga nueva vacía ese historial. El intento se reanuda desde `sessionStorage`.
+ * Con `replace` no se puede volver con un gesto al formulario ya enviado.
  */
 export const enterGame = (navigate: NavigateFunction): void => {
   if (isAppleTouchDevice() && attemptStore.survivesReload()) {
-    window.location.assign(PLAY_PATH)
+    window.location.replace(RELOAD_PATH)
     return
   }
   void navigate(PLAY_PATH)

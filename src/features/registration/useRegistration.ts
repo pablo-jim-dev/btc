@@ -34,7 +34,7 @@ export const useRegistration = () => {
     start.mutate(registrant, {
       onSuccess: ({ attemptToken, rules }) => {
         attemptStore.saveRegistrant(registrant)
-        attemptStore.saveAttempt({ attemptToken, rules, score: null })
+        attemptStore.saveAttempt({ attemptToken, rules, score: null, startedAt: Date.now() })
         enterGame(navigate)
       },
       onError: (error) => {
@@ -43,9 +43,12 @@ export const useRegistration = () => {
       },
     })
 
+  // Tras el éxito sigue "enviando" mientras carga el juego: otro `start` anularía el token.
+  const isSending = start.isPending || start.isSuccess
+
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (start.isPending) return
+    if (isSending) return
     const { data, errors } = validateRegistration(values)
     setLocalErrors(errors ?? null)
     if (data) send(data)
@@ -57,7 +60,7 @@ export const useRegistration = () => {
     change,
     submit,
     errors: localErrors ?? serverErrors(start.error),
-    isSending: start.isPending,
+    isSending,
     canRetry: start.isError && !localErrors,
   }
 }

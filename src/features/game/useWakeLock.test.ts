@@ -38,6 +38,32 @@ describe('useWakeLock', () => {
     expect(release).toHaveBeenCalledOnce()
   })
 
+  it('asks again when the player comes back to the page', async () => {
+    const request = stubWakeLock()
+    const { rerender } = renderHook(useWakeLock, { initialProps: true })
+    await flush()
+
+    document.dispatchEvent(new Event('visibilitychange')) // jsdom: siempre "visible"
+    await flush()
+    expect(request).toHaveBeenCalledTimes(2)
+
+    rerender(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(request).toHaveBeenCalledTimes(2)
+  })
+
+  it('waits until the page is visible', async () => {
+    const request = stubWakeLock()
+    renderHook(useWakeLock, { initialProps: true })
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flush()
+
+    expect(request).toHaveBeenCalledOnce()
+    hidden.mockRestore()
+  })
+
   it('does nothing where the API is missing or refuses', async () => {
     expect(() => renderHook(useWakeLock, { initialProps: true })).not.toThrow()
     stubWakeLock(vi.fn(() => Promise.reject(new DOMException('low battery', 'NotAllowedError'))))

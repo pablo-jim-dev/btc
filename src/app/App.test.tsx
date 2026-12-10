@@ -43,7 +43,7 @@ describe('routes', () => {
 
   it('lazy loads /play for an attempt in progress', async () => {
     const { attemptToken, rules } = startResponse
-    attemptStore.saveAttempt({ attemptToken, rules, score: null })
+    attemptStore.saveAttempt({ attemptToken, rules, score: null, startedAt: Date.now() })
 
     renderAt('/play')
 

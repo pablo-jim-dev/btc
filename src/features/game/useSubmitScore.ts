@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router'
 import { isApiError } from '@/lib/api/errors'
 import { useFinishAttempt } from '@/lib/api/hooks/public'
 import { attemptStore } from './attemptStore'
+import { useRestartAttempt } from './useRestartAttempt'
 
 /** Con estos códigos el intento ya no existe en el servidor: hay que volver a `start`. */
 const isDeadAttempt = (error: unknown): boolean =>
@@ -15,6 +16,7 @@ interface Options {
 /** Envía la puntuación. Si falla por red, token y puntuación siguen guardados. */
 export const useSubmitScore = ({ attemptToken, onSubmitted }: Options) => {
   const navigate = useNavigate()
+  const restart = useRestartAttempt()
   const finish = useFinishAttempt()
 
   const submit = (score: number) =>
@@ -27,9 +29,7 @@ export const useSubmitScore = ({ attemptToken, onSubmitted }: Options) => {
           void navigate('/done', { replace: true })
         },
         onError: (error) => {
-          if (!isDeadAttempt(error)) return
-          attemptStore.clearAttempt()
-          void navigate('/', { replace: true, state: { notice: 'expired' } })
+          if (isDeadAttempt(error)) restart()
         },
       },
     )

@@ -9,15 +9,23 @@ import { registrationSchema, type Registrant } from '@/features/registration/reg
 
 const ATTEMPT_KEY = 'btc.attempt'
 const REGISTRANT_KEY = 'btc.registrant'
+/** Cuenta 3-2-1 y tiempo para tocar «Continuar», además de la ronda. */
+const SUBMIT_MARGIN_SEC = 30
 
 const attemptSchema = z.object({
   attemptToken: z.string().min(1),
   rules: gameRulesSchema,
   /** Puntuación pendiente de enviar; `null` mientras no se haya jugado. */
   score: z.int().positive().nullable(),
+  /** Cuándo respondió `start`, con el reloj del móvil (no depende de que esté en hora). */
+  startedAt: z.number(),
 })
 
 export type StoredAttempt = z.infer<typeof attemptSchema>
+
+/** `false` si una ronda empezada ahora ya no se podría enviar (`rules.windowSec`). */
+export const hasTimeToPlay = ({ rules, startedAt }: StoredAttempt, now = Date.now()): boolean =>
+  now - startedAt < (rules.windowSec - rules.durationSec - SUBMIT_MARGIN_SEC) * 1000
 
 const write = (key: string, value: unknown): void => safeStorage.set(key, JSON.stringify(value))
 

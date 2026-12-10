@@ -11,18 +11,28 @@ export const useWakeLock = (isActive: boolean): void => {
     let isCancelled = false
     let lock: WakeLockSentinel | null = null
 
-    navigator.wakeLock
-      .request('screen')
-      .then((sentinel) => {
-        if (isCancelled) return sentinel.release()
-        lock = sentinel
-      })
-      .catch(() => {
-        // Rechazado (ahorro de batería, pestaña oculta): no hay nada que mostrar.
-      })
+    const acquire = () => {
+      navigator.wakeLock
+        .request('screen')
+        .then((sentinel) => {
+          if (isCancelled) return sentinel.release()
+          void lock?.release()
+          lock = sentinel
+        })
+        .catch(() => {
+          // Rechazado (ahorro de batería, pestaña oculta): no hay nada que mostrar.
+        })
+    }
+    // El navegador suelta el bloqueo al ocultar la página (p. ej. al abrir una notificación).
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') acquire()
+    }
+    acquire()
+    document.addEventListener('visibilitychange', onVisibilityChange)
 
     return () => {
       isCancelled = true
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       void lock?.release()
     }
   }, [isActive])

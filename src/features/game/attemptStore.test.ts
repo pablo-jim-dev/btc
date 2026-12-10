@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { startResponse } from '@/test/fixtures'
-import { attemptStore, type StoredAttempt } from './attemptStore'
+import { attemptStore, hasTimeToPlay, type StoredAttempt } from './attemptStore'
 
 const attempt: StoredAttempt = {
   attemptToken: startResponse.attemptToken,
   rules: startResponse.rules,
   score: null,
+  startedAt: 1_000_000,
 }
 const registrant = { name: 'Ana', lastname: 'Ruiz', email: 'ana@example.com' }
 
@@ -60,5 +61,17 @@ describe('attemptStore', () => {
     expect(attemptStore.loadAttempt()).toBeNull()
 
     spies.forEach((spy) => spy.mockRestore())
+  })
+})
+
+describe('hasTimeToPlay', () => {
+  const minutesLater = (minutes: number) => attempt.startedAt + minutes * 60_000
+
+  it('allows a round that can still be sent within the server window', () => {
+    expect(hasTimeToPlay(attempt, minutesLater(13))).toBe(true)
+  })
+
+  it('refuses a round that would end after the window', () => {
+    expect(hasTimeToPlay(attempt, minutesLater(14))).toBe(false)
   })
 })
