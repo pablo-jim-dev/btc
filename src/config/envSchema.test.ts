@@ -11,7 +11,25 @@ describe('parsePublicEnv', () => {
     expect(parsePublicEnv(valid)).toEqual({
       apiUrl: 'https://api.example.com/api/v1',
       publicUrl: 'https://app.example.com',
+      isPinata3DEnabled: true,
     })
+  })
+
+  it('turns the 3D piñata off with VITE_PINATA_3D=off (rollback without code changes)', () => {
+    expect(parsePublicEnv({ ...valid, VITE_PINATA_3D: 'off' }).isPinata3DEnabled).toBe(false)
+    expect(parsePublicEnv({ ...valid, VITE_PINATA_3D: 'on' }).isPinata3DEnabled).toBe(true)
+    expect(parsePublicEnv({ ...valid, VITE_PINATA_3D: '' }).isPinata3DEnabled).toBe(true)
+  })
+
+  it.each(['OFF', 'Off', ' off ', 'off\n'])(
+    'accepts %j as off (typed by hand in the Render dashboard on event day)',
+    (value) => {
+      expect(parsePublicEnv({ ...valid, VITE_PINATA_3D: value }).isPinata3DEnabled).toBe(false)
+    },
+  )
+
+  it('rejects a typo in VITE_PINATA_3D instead of silently keeping the 3D', () => {
+    expect(() => parsePublicEnv({ ...valid, VITE_PINATA_3D: 'false' })).toThrow('VITE_PINATA_3D')
   })
 
   it('strips trailing slashes', () => {
@@ -20,7 +38,7 @@ describe('parsePublicEnv', () => {
       VITE_PUBLIC_URL: 'http://localhost:5173/',
     })
 
-    expect(env).toEqual({
+    expect(env).toMatchObject({
       apiUrl: 'http://localhost:3000/api/v1',
       publicUrl: 'http://localhost:5173',
     })

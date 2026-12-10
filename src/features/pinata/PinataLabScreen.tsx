@@ -4,6 +4,7 @@ import { Button } from '@/ui/Button'
 import { Title } from '@/ui/Title'
 import { type FallbackReason, pinataFallback, usePinataFallback } from './fallback'
 import { LabControls } from './lab/LabControls'
+import { env } from '@/config/env'
 import { describeRenderer, INITIAL_LAB, LAB_SIZES, labReducer, type LabState } from './lab/labState'
 import { useAutoHits } from './lab/useAutoHits'
 import { Pinata } from './Pinata'
@@ -32,7 +33,13 @@ const LabStage = ({ state, fallback, onRetry3D }: LabStageProps) => (
       {state.hits} golpes · daño {Math.round(state.damage * 100)} %{state.broken && ' · rota'}
     </p>
     <p className={CAPTION}>
-      Se ve: {describeRenderer({ variant: state.variant, fallback, hasWebGL: isWebGLAvailable() })}
+      Se ve:{' '}
+      {describeRenderer({
+        variant: state.variant,
+        fallback,
+        hasWebGL: isWebGLAvailable(),
+        isEnabled: env.isPinata3DEnabled,
+      })}
     </p>
     {fallback && (
       <Button variant='text' isBlock={false} onClick={onRetry3D}>

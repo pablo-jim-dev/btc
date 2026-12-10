@@ -79,12 +79,25 @@ describe('labReducer', () => {
 
 describe('describeRenderer', () => {
   it.each([
-    [{ variant: '3d', fallback: null, hasWebGL: true }, '3D'],
-    [{ variant: '2d', fallback: null, hasWebGL: true }, '2D (elegida)'],
-    [{ variant: '3d', fallback: null, hasWebGL: false }, '2D (sin WebGL)'],
-    [{ variant: '3d', fallback: 'chunk-error', hasWebGL: true }, '2D (no cargó el 3D)'],
-    [{ variant: '3d', fallback: 'render-error', hasWebGL: true }, '2D (error al pintar)'],
-    [{ variant: '3d', fallback: 'context-lost', hasWebGL: true }, '2D (contexto WebGL perdido)'],
+    [{ variant: '3d', fallback: null, hasWebGL: true, isEnabled: true }, '3D'],
+    [{ variant: '2d', fallback: null, hasWebGL: true, isEnabled: true }, '2D (elegida)'],
+    [
+      { variant: '3d', fallback: null, hasWebGL: true, isEnabled: false },
+      '2D (VITE_PINATA_3D=off)',
+    ],
+    [{ variant: '3d', fallback: null, hasWebGL: false, isEnabled: true }, '2D (sin WebGL)'],
+    [
+      { variant: '3d', fallback: 'chunk-error', hasWebGL: true, isEnabled: true },
+      '2D (no cargó el 3D)',
+    ],
+    [
+      { variant: '3d', fallback: 'render-error', hasWebGL: true, isEnabled: true },
+      '2D (error al pintar)',
+    ],
+    [
+      { variant: '3d', fallback: 'context-lost', hasWebGL: true, isEnabled: true },
+      '2D (contexto WebGL perdido)',
+    ],
   ] as const)('%o → %s', (signals, label) => {
     expect(describeRenderer(signals)).toBe(label)
   })

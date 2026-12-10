@@ -77,11 +77,19 @@ interface RendererSignals {
   variant: LabState['variant']
   fallback: FallbackReason | null
   hasWebGL: boolean
+  /** `VITE_PINATA_3D` (el interruptor de rollback). */
+  isEnabled: boolean
 }
 
 /** Qué piñata se ve y, si es la 2D, por qué. */
-export const describeRenderer = ({ variant, fallback, hasWebGL }: RendererSignals): string => {
+export const describeRenderer = ({
+  variant,
+  fallback,
+  hasWebGL,
+  isEnabled,
+}: RendererSignals): string => {
   if (variant === '2d') return '2D (elegida)'
+  if (!isEnabled) return '2D (VITE_PINATA_3D=off)'
   if (fallback) return `2D (${FALLBACK_LABELS[fallback]})`
   return hasWebGL ? '3D' : '2D (sin WebGL)'
 }

@@ -1,3 +1,4 @@
+import { env } from '@/config/env'
 import { pinataFallback } from './fallback'
 import { isWebGLAvailable } from './webgl'
 
@@ -16,6 +17,6 @@ export const loadPinata3D = () =>
 
 /** Descarga el 3D antes de necesitarlo (instrucciones, bienvenida). */
 export const preloadPinata3D = (): void => {
-  if (pinataFallback.get() !== null || !isWebGLAvailable()) return
+  if (!env.isPinata3DEnabled || pinataFallback.get() !== null || !isWebGLAvailable()) return
   loadPinata3D().catch(() => pinataFallback.report('chunk-error'))
 }

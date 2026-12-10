@@ -11,7 +11,10 @@ const three = vi.hoisted(() => ({
   loads: vi.fn(),
 }))
 
+const config = vi.hoisted(() => ({ isPinata3DEnabled: true }))
+
 vi.mock('./webgl', () => ({ isWebGLAvailable: three.isWebGLAvailable }))
+vi.mock('@/config/env', () => ({ env: config }))
 
 vi.mock('./three/Pinata3D', () => {
   three.loads()
@@ -30,6 +33,7 @@ const stubAnimate = () => {
 }
 
 beforeEach(() => {
+  config.isPinata3DEnabled = true
   three.isWebGLAvailable.mockReturnValue(false)
   three.render.mockImplementation(() => undefined)
 })
@@ -145,6 +149,16 @@ describe('Pinata 3D or 2D', () => {
     expect(pinataFallback.get()).toBe('render-error')
   })
 
+  it('draws the 2D piñata everywhere when VITE_PINATA_3D=off (event rollback)', () => {
+    three.isWebGLAvailable.mockReturnValue(true)
+    config.isPinata3DEnabled = false
+
+    render(<Pinata damage={0} hitSignal={0} broken={false} />)
+
+    expect(renderer()).toBe('2d')
+    expect(three.render).not.toHaveBeenCalled()
+  })
+
   it('stays in 2D once a fallback happened, without trying 3D again', () => {
     three.isWebGLAvailable.mockReturnValue(true)
     pinataFallback.report('low-performance')
@@ -157,6 +171,16 @@ describe('Pinata 3D or 2D', () => {
 })
 
 describe('preloadPinata3D', () => {
+  it('downloads nothing when the 3D is turned off', () => {
+    three.isWebGLAvailable.mockReturnValue(true)
+    three.isWebGLAvailable.mockClear()
+    config.isPinata3DEnabled = false
+
+    preloadPinata3D()
+
+    expect(three.isWebGLAvailable).not.toHaveBeenCalled()
+  })
+
   it('downloads the 3D chunk only where it can run', async () => {
     preloadPinata3D()
     three.isWebGLAvailable.mockReturnValue(true)
