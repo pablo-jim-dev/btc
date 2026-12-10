@@ -14,7 +14,7 @@
 | 1.3     | Front: flujo móvil                | ✅ hecho (2026-12-09) | Ver "Notas de 1.3" |
 | 1.4     | Piñata 3D R3F                     | ✅ hecho (2026-12-09) | Ver "Notas de 1.4" |
 | 1.5     | Front: pantallas desktop          | ✅ hecho (2026-12-09) | Ver "Notas de 1.5" |
-| 1.6     | Front: panel admin                | ⬜ pendiente          |                    |
+| 1.6     | Front: panel admin                | ✅ hecho (2026-12-09) | Ver "Notas de 1.6" |
 | 1.7     | QA, rendimiento, deploy y runbook | ⬜ pendiente          |                    |
 | 2.1–2.6 | Fase 2 (post-evento)              | ⬜ pendiente          |                    |
 
@@ -23,22 +23,6 @@
 - [x] **Rotar `ADMIN_PASSWORD` en Render** (estuvo expuesta en el bundle JS vía `VITE_ADMIN_PASSWORD`).
 - [x] Borrar `VITE_ADMIN_PASSWORD` de las variables del servicio frontend en Render.
 - [x] Push de las ramas `release/2026` (2026-12-09).
-
-### Reset manual (temporal, hasta el panel admin de 1.6)
-
-Se quitó el reset desde el frontend (exponía la contraseña). Mientras no exista el panel admin,
-el reset se hace por `curl`, con la contraseña **ya rotada** y sin guardarla en el historial:
-
-```bash
-read -s ADMIN_PASSWORD && export ADMIN_PASSWORD
-# Backend anterior a 1.1 (el desplegado hoy): borra usuarios + snapshots del modo (0 dev, 1 prod)
-curl -X DELETE "$API_URL/api/v1/scores/<mode>/winners/last" -H "x-admin-password: $ADMIN_PASSWORD"
-# Backend 1.1 (release/2026): JWT + frase de confirmación; solo el evento EVENT_SLUG
-TOKEN=$(curl -s -X POST "$API_URL/api/v1/admin/login" -H 'content-type: application/json' \
-  -d "{\"password\":\"$ADMIN_PASSWORD\"}" | node -pe 'JSON.parse(require("fs").readFileSync(0)).token')
-curl -X DELETE "$API_URL/api/v1/admin/event/participants" -H "Authorization: Bearer $TOKEN" \
-  -H 'content-type: application/json' -d '{"confirm":"BORRAR btc-2026"}'
-```
 
 ### Notas de 1.0 (2026-12-09)
 
@@ -302,6 +286,35 @@ Para 1.7:
 - Ensayar en el proyector real: legibilidad, y que el equipo no suspenda la pantalla.
 - La pantalla "en vivo" no muestra el QR: quien llegue tarde necesita "Volver al QR".
 
+### Notas de 1.6 (2026-12-09)
+
+Hecho (front `release/2026`, `features/admin/`):
+
+- `/admin`: login (JWT en `sessionStorage`; un 401 vuelve al login con aviso), cifras del evento
+  (sondeo de 10 s) y pestañas Lista permitida · Jugaron pero no están en la lista · Sorteo · Evento.
+- Lista: paginada con búsqueda, alta y baja, plantilla XLSX e import CSV/XLSX con preview
+  (`dryRun`) en modo merge o replace.
+- Sorteo: dos confirmaciones; con sorteo previo, una tercera que avisa de la anulación (solo ahí se
+  envía `confirm: true`). Export XLSX. Reset con la frase `BORRAR <slug>`.
+- Diálogos propios (`ui/Modal`, `<dialog>` nativo); copy por `error.code` (`adminErrors.ts`).
+- Funciona en laptop y móvil (en móvil las tablas son tarjetas).
+- 584 tests, cobertura ≈99 % líneas / 94 % ramas. Build sin secretos.
+- Verificado en Chrome contra el backend local (Mongo en memoria): import de la plantilla con 40
+  correos, 40 participantes, 20 elegibles → 20 ganadores, re-sorteo (el anterior queda `void`),
+  XLSX con los mismos 20 y en el mismo orden que la pantalla, reset (conserva lista y premios) y
+  sesión caducada.
+- `/code-review` (high): 5 importantes y 4 menores, todos corregidos — cancelar el selector de
+  archivos cerraba el import; Escape repetido podía esconder un diálogo con petición en curso; la
+  paginación rebotaba con caché vieja; la tabla de ganadores no seguía un sorteo hecho desde otro
+  dispositivo; un "Añadir" fallido no avisaba tras cambiar de pestaña.
+
+Para 1.7:
+
+- Runbook: el sorteo se lanza en `/admin` (en laptop) y se muestra en `/display` con "Conocer
+  resultados"; tras un re-sorteo hay que volver a pedirlos en la pantalla principal.
+- Runbook: exportar ganadores **antes** de cualquier reset.
+- El login admite 10 fallos cada 15 min por IP: tener la contraseña a mano el día del evento.
+
 ## Decisiones
 
 - **2026-12-09** · Mecánica: agitar 40 s, un intento por correo; la puntuación (>0) es requisito y
@@ -311,7 +324,7 @@ Para 1.7:
 - **2026-12-09** · Piñata 3D modelada en código con R3F + fallback 2D (PNG del Figma).
 - **2026-12-09** · Allowlist: import CSV/XLSX, alta/baja individual, plantilla XLSX descargable.
 - **2026-12-09** · (1.0) Backend fija TypeScript 5.9 hasta migrar alias sin `baseUrl`.
-- **2026-12-09** · (1.0) Mientras no exista el panel admin, el reset se hace por `curl` (ver arriba).
+- **2026-12-09** · (1.6) El reset se hace desde `/admin` (sustituye al `curl` temporal de 1.0).
 - **2026-12-09** · (1.1) Score = nº de golpes, entero 1..1000; `finish` válido entre 38 s y 15 min
   desde `start` (reloj del servidor). `start` con intento `started` reemite token y reinicia el reloj;
   si el anterior `start` fue hace <10 s (doble envío) su token sigue valiendo.
@@ -496,11 +509,11 @@ Convenciones por punto: TDD (tests primero, ≥80% en lógica), archivos <400 l�
 
 ### 1.6 Panel admin
 
-- [ ] Login y dashboard de stats.
-- [ ] Tabla de lista: búsqueda, alta y baja individual. Import CSV/XLSX con preview del reporte y modo merge/replace. Botón **"Descargar plantilla XLSX"**.
-- [ ] Pestaña "Jugaron pero no están en la lista" (con botón añadir).
-- [ ] Sorteo: confirmación doble, re-sorteo que anula el anterior y export XLSX de ganadores.
-- [ ] Reset del evento con frase de confirmación.
+- [x] Login y dashboard de stats.
+- [x] Tabla de lista: búsqueda, alta y baja individual. Import CSV/XLSX con preview del reporte y modo merge/replace. Botón **"Descargar plantilla XLSX"**.
+- [x] Pestaña "Jugaron pero no están en la lista" (con botón añadir).
+- [x] Sorteo: confirmación doble, re-sorteo que anula el anterior y export XLSX de ganadores.
+- [x] Reset del evento con frase de confirmación.
 
 ### 1.7 QA y despliegue
 
