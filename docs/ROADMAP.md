@@ -13,7 +13,7 @@
 | 1.2     | Front: fundación                  | ✅ hecho (2026-12-09) | Ver "Notas de 1.2" |
 | 1.3     | Front: flujo móvil                | ✅ hecho (2026-12-09) | Ver "Notas de 1.3" |
 | 1.4     | Piñata 3D R3F                     | ✅ hecho (2026-12-09) | Ver "Notas de 1.4" |
-| 1.5     | Front: pantallas desktop          | ⬜ pendiente          |                    |
+| 1.5     | Front: pantallas desktop          | ✅ hecho (2026-12-09) | Ver "Notas de 1.5" |
 | 1.6     | Front: panel admin                | ⬜ pendiente          |                    |
 | 1.7     | QA, rendimiento, deploy y runbook | ⬜ pendiente          |                    |
 | 2.1–2.6 | Fase 2 (post-evento)              | ⬜ pendiente          |                    |
@@ -267,6 +267,41 @@ Pendiente para 1.7:
   degradación y el fallback se comportan bien en un Android de gama baja.
 - Runbook: rollback al 2D = `variant='2d'` en `Arena.tsx` (un cambio y deploy).
 
+### Notas de 1.5 (2026-12-09)
+
+Hecho (front `release/2026`, `features/display/`):
+
+- `/display`: Bienvenida → QR → En vivo → Terminó la ronda → Resultados. La avanza el anfitrión con
+  botones; se puede volver atrás en cada paso.
+- QR con `qrcode.react` desde `VITE_PUBLIC_URL` (debajo se muestra la URL).
+- En vivo: participantes registrados y "ya terminaron", polling de 5 s; sin red avisa y conserva
+  la última cifra.
+- Resultados: 33 ganadores en páginas de 12, fila a fila. "Siguiente" (o → / AvPág, sirve un mando
+  de presentaciones) completa la página y luego pasa; "Anterior" no repite la animación. Se muestra
+  la foto del sorteo pedida al pulsar "Conocer resultados" (un re-sorteo exige volver a pedirla).
+- Sin sorteo → toast "El sorteo aún no se realiza".
+- Proyector: en `/display` el `font-size` raíz escala con la ventana (diseño 1440×900), sin scroll
+  a 1440×900 y 1920×1080.
+- 517 tests, cobertura ≈99 % líneas / 94 % ramas. Build sin secretos.
+- Verificado en Chrome contra el backend local (Mongo en memoria, 60 participantes, 45 en lista),
+  sin sorteo y con sorteo de 33.
+- `/code-review` (high): 1 importante y 7 menores, todos corregidos — sin red el contador se pausaba
+  sin avisar; premios largos cortados; toast "sin sorteo" encima de los ganadores; la animación se
+  repetía al volver; plurales; botón del encabezado más alto que el diseño; imagen 2D pequeña para
+  pantallas grandes; clave de caché sin uso.
+
+Diferencias con el Figma:
+
+- Copy cambiado en 02 y 04 (prometían un top por puntaje).
+- 03 añade contador, "Volver al QR" y "Terminar ronda"; 05 añade paginación.
+- 01 lleva la piñata 3D en el hueco del hero; no se incluyó la placa de latón "btc" del frame.
+
+Para 1.7:
+
+- Recargar `/display` vuelve a la bienvenida (no se recuerda el paso). Los ganadores no se pierden.
+- Ensayar en el proyector real: legibilidad, y que el equipo no suspenda la pantalla.
+- La pantalla "en vivo" no muestra el QR: quien llegue tarde necesita "Volver al QR".
+
 ## Decisiones
 
 - **2026-12-09** · Mecánica: agitar 40 s, un intento por correo; la puntuación (>0) es requisito y
@@ -290,6 +325,8 @@ Pendiente para 1.7:
 - **2026-12-09** · (1.3) Un golpe = un pico de aceleración (umbral 12 m/s², rearme < 7, ≥160 ms
   entre golpes). La rotura solo ocurre al acabar el tiempo; con 0 golpes se repite, sin enviar.
 - **2026-12-09** · (1.3) No se empieza una ronda si quedan < 70 s de la ventana de 15 min.
+- **2026-12-09** · (1.5) La pantalla principal la avanza una persona; no hay avance automático.
+  El contador principal son los registrados (`stats/public`).
 - **2026-12-09** · (1.4) La piñata 3D se usa en la ronda (`Arena`) y en desktop; `/done` sigue en
   2D. Cualquier fallo del 3D cae a la 2D para el resto de la sesión, sin avisar al jugador.
 
@@ -454,8 +491,8 @@ Convenciones por punto: TDD (tests primero, ≥80% en lógica), archivos <400 l�
 
 ### 1.5 Desktop display
 
-- [ ] 01 Bienvenida (hero + piñata 3D idle) → 02 QR (generado desde `VITE_PUBLIC_URL`, no PNG) → 03 en vivo (contador de participantes con polling cada 5 s) → 04 "Terminó la ronda" + "Conocer resultados" → 05 Resultados.
-- [ ] Resultados: reveal animado de 33 ganadores en páginas de 12 con nombre + hotel del premio. Si aún no hay sorteo → toast "El sorteo aún no se realiza".
+- [x] 01 Bienvenida (hero + piñata 3D idle) → 02 QR (generado desde `VITE_PUBLIC_URL`, no PNG) → 03 en vivo (contador de participantes con polling cada 5 s) → 04 "Terminó la ronda" + "Conocer resultados" → 05 Resultados.
+- [x] Resultados: reveal animado de 33 ganadores en páginas de 12 con nombre + hotel del premio. Si aún no hay sorteo → toast "El sorteo aún no se realiza".
 
 ### 1.6 Panel admin
 
