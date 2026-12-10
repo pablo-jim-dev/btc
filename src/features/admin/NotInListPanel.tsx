@@ -5,7 +5,7 @@ import { Button } from '@/ui/Button'
 import { adminErrorCopy } from './adminErrors'
 import { DataTable, type Column } from './DataTable'
 import { PagedList } from './PagedList'
-import { usePagedSearch } from './usePagedSearch'
+import { clampPage, usePagedSearch } from './usePagedSearch'
 
 const NOUN = { one: 'persona', many: 'personas' }
 /** Límite del nombre en la lista permitida (docs/API.md). */
@@ -41,15 +41,14 @@ const columns = (
 export const NotInListPanel = () => {
   const paging = usePagedSearch()
   const list = useAdminParticipants({ ...paging.params, inAllowlist: false })
+  clampPage(list, paging)
   const add = useAddAllowed()
 
+  // `mutateAsync`: un fallo debe avisarse aunque se haya cambiado de pestaña.
   const addToList = (row: AdminParticipant) =>
-    add.mutate(
-      { email: row.email, name: fullName(row).slice(0, MAX_NAME_LENGTH) },
-      {
-        onSuccess: () => toast.success(`${row.email} añadido a la lista`),
-        onError: (error) => toast.error(adminErrorCopy(error)),
-      },
+    add.mutateAsync({ email: row.email, name: fullName(row).slice(0, MAX_NAME_LENGTH) }).then(
+      () => toast.success(`${row.email} añadido a la lista`),
+      (error: unknown) => toast.error(adminErrorCopy(error)),
     )
 
   return (

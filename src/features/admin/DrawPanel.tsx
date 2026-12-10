@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { useAdminDraw, useAdminStats, useExportDraw } from '@/lib/api/hooks/admin'
 import { isApiError } from '@/lib/api/errors'
@@ -13,7 +14,7 @@ import { WinnersTable } from './WinnersTable'
 const ExportButton = () => {
   const exportDraw = useExportDraw()
   const download = () =>
-    exportDraw.mutate(undefined, { onError: (error) => toast.error(adminErrorCopy(error)) })
+    exportDraw.mutateAsync().catch((error: unknown) => toast.error(adminErrorCopy(error)))
 
   return (
     <Button variant='secondary' isBlock={false} disabled={exportDraw.isPending} onClick={download}>
@@ -45,9 +46,17 @@ const CurrentDraw = ({ query }: { query: ReturnType<typeof useAdminDraw> }) => {
   )
 }
 
+/** Las cifras se sondean: si cambia el sorteo (otro dispositivo), se vuelve a pedir. */
+const useFollowDraw = (latestId: string | null | undefined, refetch: () => unknown) => {
+  useEffect(() => {
+    if (latestId !== undefined) void refetch()
+  }, [latestId, refetch])
+}
+
 export const DrawPanel = () => {
   const { data: stats } = useAdminStats()
   const query = useAdminDraw()
+  useFollowDraw(stats && (stats.latestDraw?.id ?? null), query.refetch)
   const flow = useDrawFlow()
   const hasDraw = query.data !== undefined && !isApiError(query.error, 'NO_DRAW')
   const winners = stats ? drawSize(stats) : 0

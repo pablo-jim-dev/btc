@@ -9,7 +9,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { DataTable, type Column } from './DataTable'
 import { ImportDialog } from './ImportDialog'
 import { PagedList } from './PagedList'
-import { usePagedSearch } from './usePagedSearch'
+import { clampPage, usePagedSearch } from './usePagedSearch'
 
 const NOUN = { one: 'correo', many: 'correos' }
 
@@ -54,8 +54,9 @@ const RemoveDialog = ({ email, onClose }: { email: string; onClose: () => void }
 const ListActions = () => {
   const [isImporting, setIsImporting] = useState(false)
   const template = useDownloadTemplate()
+  // `mutateAsync`: el aviso llega aunque se haya cambiado de pestaña.
   const download = () =>
-    template.mutate(undefined, { onError: (error) => toast.error(adminErrorCopy(error)) })
+    template.mutateAsync().catch((error: unknown) => toast.error(adminErrorCopy(error)))
 
   return (
     <div className='flex flex-col gap-2 sm:flex-row'>
@@ -73,6 +74,7 @@ const ListActions = () => {
 export const AllowlistPanel = () => {
   const paging = usePagedSearch()
   const list = useAllowlist(paging.params)
+  clampPage(list, paging)
   const [removing, setRemoving] = useState<string | null>(null)
 
   return (

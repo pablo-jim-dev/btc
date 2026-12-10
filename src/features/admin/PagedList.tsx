@@ -5,11 +5,13 @@ import { pageCount, plural } from './format'
 import { Loading, LoadError } from './LoadError'
 import type { usePagedSearch } from './usePagedSearch'
 
+/** Límite de `q` en la API. */
+const MAX_SEARCH_LENGTH = 100
+
 interface PagedQuery<T> {
   data: { items: T[]; total: number; page: number; pageSize: number } | undefined
   error: unknown
   isError: boolean
-  isPlaceholderData: boolean
   refetch: () => unknown
 }
 
@@ -52,17 +54,16 @@ const Pager = ({
 
 /** Buscador + resultados + paginación de un listado del admin. */
 export const PagedList = <T,>({ list, paging, noun, emptyCopy, children }: PagedListProps<T>) => {
-  const { data, error, isError, isPlaceholderData, refetch } = list
+  const { data, error, isError, refetch } = list
   const { search, setSearch, setPage, params } = paging
   const pages = data ? pageCount(data.total, data.pageSize) : 1
-  // Al borrar el último de la última página, esa página deja de existir.
-  if (data && !isPlaceholderData && params.page > pages) setPage(pages)
 
   return (
     <>
       <TextField
         label='Buscar por correo o nombre'
         type='search'
+        maxLength={MAX_SEARCH_LENGTH}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />

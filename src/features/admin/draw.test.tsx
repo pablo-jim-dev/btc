@@ -1,7 +1,8 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { AxiosError } from 'axios'
 import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { queryKeys } from '@/lib/api/hooks/queryKeys'
 import { apiError, dialog, fakeAdminApi, ok, openTab, renderAdmin } from '@/test/admin'
 import * as fx from '@/test/fixtures'
 
@@ -110,6 +111,30 @@ describe('draw', () => {
 
     expect(await screen.findByRole('cell', { name: 'Ana Ruiz' })).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent(/sin conexión/i)
+  })
+
+  it('follows a draw made from another device', async () => {
+    let id = 'draw-1'
+    let name = 'Ana'
+    const api = fakeAdminApi({
+      'get /admin/stats': () =>
+        ok({ ...fx.adminStats, latestDraw: { ...fx.adminStats.latestDraw, id } }),
+      'get /admin/draw': () => {
+        const [winner] = fx.adminDraw.draw.winners
+        return ok({ draw: { ...fx.adminDraw.draw, id, winners: [{ ...winner, name }] } })
+      },
+    })
+    const { user, client } = renderAdmin()
+    await openTab(user, /sorteo/i)
+    await screen.findByRole('cell', { name: 'Ana Ruiz' })
+
+    id = 'draw-2'
+    name = 'Beto'
+    // El sondeo de las cifras es lo que descubre el cambio.
+    await act(() => client.refetchQueries({ queryKey: queryKeys.admin.stats }))
+
+    expect(await screen.findByRole('cell', { name: 'Beto Ruiz' })).toBeInTheDocument()
+    expect(api.calls('get /admin/draw').length).toBeGreaterThan(1)
   })
 
   it('does not offer a draw without eligible players', async () => {

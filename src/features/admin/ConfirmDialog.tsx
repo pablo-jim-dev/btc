@@ -26,17 +26,13 @@ export const ConfirmDialog = ({
   error,
   children,
 }: ConfirmDialogProps) => {
-  const cancel = () => {
-    if (!isPending) onCancel()
-  }
-
   return (
-    <Modal title={title} onClose={cancel}>
+    <Modal title={title} onClose={onCancel} isBusy={isPending}>
       <div className='mt-3 flex flex-col gap-3 text-body'>{children}</div>
       {error && <ErrorText className='mt-3'>{error}</ErrorText>}
       <div className='mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'>
         {/* Primero en el DOM: recibe el foco al abrir. */}
-        <Button variant='secondary' isBlock={false} disabled={isPending} onClick={cancel}>
+        <Button variant='secondary' isBlock={false} disabled={isPending} onClick={onCancel}>
           Cancelar
         </Button>
         <Button

@@ -4,11 +4,13 @@ interface ModalProps {
   title: string
   /** Escape o cierre del navegador. */
   onClose: () => void
+  /** Con una petición en curso no se puede cerrar. */
+  isBusy?: boolean
   children: ReactNode
 }
 
 /** Diálogo propio sobre `<dialog>`: el navegador atrapa el foco y bloquea el resto de la página. */
-export const Modal = ({ title, onClose, children }: ModalProps) => {
+export const Modal = ({ title, onClose, isBusy = false, children }: ModalProps) => {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -23,12 +25,17 @@ export const Modal = ({ title, onClose, children }: ModalProps) => {
       ref={ref}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        // El `cancel` del selector de archivos también burbujea hasta aquí.
+        if (event.target !== event.currentTarget) return
         event.preventDefault()
-        onClose()
+        if (!isBusy) onClose()
       }}
-      // El `close` del desmontaje llega tarde: si ya se volvió a abrir, no cuenta.
+      // El navegador puede cerrarlo igualmente (Escape repetido).
       onClose={(event) => {
-        if (!event.currentTarget.open) onClose()
+        // El `close` del desmontaje llega tarde: si ya se volvió a abrir, no cuenta.
+        if (event.currentTarget.open) return
+        if (isBusy) event.currentTarget.showModal()
+        else onClose()
       }}
       className='m-auto max-h-[90dvh] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-card border border-line bg-ink p-5 text-text backdrop:bg-ink/80'
     >

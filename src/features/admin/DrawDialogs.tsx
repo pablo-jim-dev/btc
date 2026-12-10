@@ -7,60 +7,56 @@ interface DrawDialogsProps {
   winners: number
 }
 
-/** Cada paso tiene su `key`: al cambiar, el foco vuelve a "Cancelar". */
-export const DrawDialogs = ({ flow, winners }: DrawDialogsProps) => {
-  const { step, cancel, isPending } = flow
+type Flow = ReturnType<typeof useDrawFlow>
 
-  if (step.name === 'first') {
-    return (
-      <ConfirmDialog
-        key='first'
-        title='Realizar el sorteo'
-        confirmLabel='Continuar'
-        onConfirm={flow.next}
-        onCancel={cancel}
-      >
-        <p>
-          Se sortearán premios entre quienes jugaron y están en la lista. Saldrán{' '}
-          <strong>{plural(winners, 'ganador', 'ganadores')}</strong>.
-        </p>
-      </ConfirmDialog>
-    )
-  }
-  if (step.name === 'second') {
-    return (
-      <ConfirmDialog
-        key='second'
-        title='Última confirmación'
-        confirmLabel='Sortear ahora'
-        isPending={isPending}
-        onConfirm={() => flow.run(false)}
-        onCancel={cancel}
-      >
-        <p>Quien juegue o se añada a la lista después no entrará en este sorteo.</p>
-      </ConfirmDialog>
-    )
-  }
-  if (step.name === 'redraw') {
-    return (
-      <ConfirmDialog
-        key='redraw'
-        title='Ya hay un sorteo'
-        confirmLabel='Anular y sortear de nuevo'
-        isDanger
-        isPending={isPending}
-        onConfirm={() => flow.run(true)}
-        onCancel={cancel}
-      >
-        <p>
-          {step.existingAt
-            ? `Hay un sorteo (${formatDateTime(step.existingAt)}). `
-            : 'Ya existe un sorteo. '}
-          Sortear de nuevo <strong>anula el anterior</strong>: sus ganadores dejan de valer, aunque
-          ya se hayan anunciado.
-        </p>
-      </ConfirmDialog>
-    )
-  }
+const FirstStep = ({ flow, winners }: DrawDialogsProps) => (
+  <ConfirmDialog
+    title='Realizar el sorteo'
+    confirmLabel='Continuar'
+    onConfirm={flow.next}
+    onCancel={flow.cancel}
+  >
+    <p>
+      Se sortearán premios entre quienes jugaron y están en la lista. Saldrán{' '}
+      <strong>{plural(winners, 'ganador', 'ganadores')}</strong>.
+    </p>
+  </ConfirmDialog>
+)
+
+const SecondStep = ({ flow }: { flow: Flow }) => (
+  <ConfirmDialog
+    title='Última confirmación'
+    confirmLabel='Sortear ahora'
+    isPending={flow.isPending}
+    onConfirm={() => flow.run(false)}
+    onCancel={flow.cancel}
+  >
+    <p>Quien juegue o se añada a la lista después no entrará en este sorteo.</p>
+  </ConfirmDialog>
+)
+
+const RedrawStep = ({ flow, existingAt }: { flow: Flow; existingAt: string | null }) => (
+  <ConfirmDialog
+    title='Ya hay un sorteo'
+    confirmLabel='Anular y sortear de nuevo'
+    isDanger
+    isPending={flow.isPending}
+    onConfirm={() => flow.run(true)}
+    onCancel={flow.cancel}
+  >
+    <p>
+      {existingAt ? `Hay un sorteo (${formatDateTime(existingAt)}). ` : 'Ya existe un sorteo. '}
+      Sortear de nuevo <strong>anula el anterior</strong>: sus ganadores dejan de valer, aunque ya
+      se hayan anunciado.
+    </p>
+  </ConfirmDialog>
+)
+
+/** Cada paso es un componente distinto: al cambiar, el foco vuelve a "Cancelar". */
+export const DrawDialogs = ({ flow, winners }: DrawDialogsProps) => {
+  const { step } = flow
+  if (step.name === 'first') return <FirstStep flow={flow} winners={winners} />
+  if (step.name === 'second') return <SecondStep flow={flow} />
+  if (step.name === 'redraw') return <RedrawStep flow={flow} existingAt={step.existingAt} />
   return null
 }

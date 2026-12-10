@@ -44,4 +44,33 @@ describe('Modal', () => {
 
     expect(onClose).toHaveBeenCalledOnce()
   })
+
+  it('ignores the cancel of a file picker inside it', () => {
+    const onClose = vi.fn()
+    render(
+      <Modal title='Aviso' onClose={onClose}>
+        <input type='file' aria-label='Archivo' />
+      </Modal>,
+    )
+
+    fireEvent(screen.getByLabelText('Archivo'), new Event('cancel', { bubbles: true }))
+
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('opens again if the browser closes it while busy', async () => {
+    const onClose = vi.fn()
+    render(
+      <Modal title='Aviso' onClose={onClose} isBusy>
+        contenido
+      </Modal>,
+    )
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog')
+
+    fireEvent(dialog, new Event('cancel', { cancelable: true }))
+    await act(async () => dialog.close())
+
+    expect(dialog.open).toBe(true)
+    expect(onClose).not.toHaveBeenCalled()
+  })
 })

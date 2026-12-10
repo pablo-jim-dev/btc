@@ -82,6 +82,64 @@ describe('allowlist table', () => {
     expect(await screen.findByText(/página 1 de 1/i)).toBeInTheDocument()
   })
 
+  it('can go back to a page that exists again', async () => {
+    let total = 26
+    fakeAdminApi({
+      'get /admin/allowlist': (config) => {
+        const { page: current } = config.params as { page: number }
+        return page(total, current)
+      },
+      'delete /admin/allowlist/ana%40example.com': () => {
+        total = 25
+        return ok('', 204)
+      },
+      'post /admin/allowlist': () => {
+        total = 26
+        return ok(fx.allowedEmail, 201)
+      },
+    })
+    const consoleError = vi.spyOn(console, 'error')
+    const { user } = renderAdmin()
+    await user.click(await screen.findByRole('button', { name: 'Siguiente' }))
+    await screen.findByText(/página 2 de 2/i)
+    await user.click(await screen.findByRole('button', { name: 'Quitar ana@example.com' }))
+    await user.click(dialog(/quitar de la lista/i).getByRole('button', { name: 'Quitar' }))
+    await screen.findByText(/página 1 de 1/i)
+    await user.type(screen.getByLabelText('Correo'), 'ana@example.com')
+    await user.click(screen.getByRole('button', { name: 'Añadir' }))
+    await screen.findByText(/página 1 de 2/i)
+
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+
+    expect(await screen.findByText(/página 2 de 2/i)).toBeInTheDocument()
+    expect(consoleError).not.toHaveBeenCalled()
+  })
+
+  it('limits the search to what the API accepts', async () => {
+    fakeAdminApi()
+    renderAdmin()
+
+    expect(await screen.findByRole('searchbox')).toHaveAttribute('maxlength', '100')
+  })
+
+  it('reports a failed add even after leaving the tab', async () => {
+    let fail: () => void = () => undefined
+    fakeAdminApi({
+      'post /admin/allowlist': () =>
+        new Promise((resolve) => {
+          fail = () => resolve(apiError(500, 'INTERNAL_ERROR'))
+        }),
+    })
+    const { user } = renderAdmin()
+    await user.type(await screen.findByLabelText('Correo'), 'ana@example.com')
+    await user.click(screen.getByRole('button', { name: 'Añadir' }))
+
+    await openTab(user, /sorteo/i)
+    fail()
+
+    expect(await screen.findByText(/error en el servidor/i)).toBeInTheDocument()
+  })
+
   it('says when nothing matches', async () => {
     fakeAdminApi({ 'get /admin/allowlist': () => ok({ ...fx.allowlistPage, items: [], total: 0 }) })
     renderAdmin()
@@ -197,6 +255,7 @@ describe('import dialog', () => {
     await user.upload(modal().getByLabelText('Archivo CSV o XLSX'), csv())
 
     expect(await screen.findByText(/1 correo nuevo/i)).toBeInTheDocument()
+    expect(screen.getByText('Archivo elegido: lista.csv')).toBeInTheDocument()
     expect(screen.getByText(/fila 4: «mal-correo»/i)).toBeInTheDocument()
     expect(screen.getByText(/fila 3: ana@example.com \(igual que la fila 2\)/i)).toBeInTheDocument()
     expect(params()).toEqual([{ mode: 'merge', dryRun: true }])
@@ -267,6 +326,25 @@ describe('played but not in the list', () => {
       email: 'ana@example.com',
       name: 'Ana Ruiz',
     })
+  })
+
+  it('reports a failed add even after leaving the tab', async () => {
+    let fail: () => void = () => undefined
+    fakeAdminApi({
+      'post /admin/allowlist': () =>
+        new Promise((resolve) => {
+          fail = () => resolve(apiError(500, 'INTERNAL_ERROR'))
+        }),
+    })
+    const user = userEvent.setup()
+    renderAdmin()
+    await openTab(user, /no están en la lista/i)
+    await user.click(await screen.findByRole('button', { name: 'Añadir ana@example.com' }))
+
+    await openTab(user, /sorteo/i)
+    fail()
+
+    expect(await screen.findByText(/error en el servidor/i)).toBeInTheDocument()
   })
 
   it('explains a failed add', async () => {

@@ -19,6 +19,7 @@ export const useImportFlow = () => {
 
   return {
     mode,
+    fileName: file?.name,
     fileError,
     preview,
     apply,

@@ -29,6 +29,10 @@ const ImportForm = ({ flow }: { flow: Flow }) => (
         className='text-input file:mr-3 file:cursor-pointer file:rounded-field file:border file:border-line file:bg-rust file:px-3 file:py-2 file:text-pale'
       />
     </label>
+    {/* El selector se vacía al reabrirlo: esto dice qué archivo se va a importar. */}
+    {flow.fileName && (
+      <p className='text-label text-muted wrap-anywhere'>Archivo elegido: {flow.fileName}</p>
+    )}
     <fieldset disabled={flow.apply.isPending} className='flex flex-col'>
       <legend className='text-label'>Modo</legend>
       {MODES.map(({ value, label }) => (
@@ -73,10 +77,6 @@ const Preview = ({ flow }: { flow: Flow }) => {
 export const ImportDialog = ({ onClose }: { onClose: () => void }) => {
   const flow = useImportFlow()
   const { mode, preview, apply } = flow
-  const close = () => {
-    if (!apply.isPending) onClose()
-  }
-
   if (apply.data) {
     return (
       <Modal key='done' title='Importación completada' onClose={onClose}>
@@ -91,12 +91,12 @@ export const ImportDialog = ({ onClose }: { onClose: () => void }) => {
   const isReady = (preview.data?.validCount ?? 0) > 0
 
   return (
-    <Modal key='form' title='Importar lista' onClose={close}>
+    <Modal key='form' title='Importar lista' onClose={onClose} isBusy={apply.isPending}>
       <div className='mt-3 flex flex-col gap-4'>
         <ImportForm flow={flow} />
         <Preview flow={flow} />
         <div className='flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'>
-          <Button variant='secondary' isBlock={false} disabled={apply.isPending} onClick={close}>
+          <Button variant='secondary' isBlock={false} disabled={apply.isPending} onClick={onClose}>
             Cancelar
           </Button>
           <Button

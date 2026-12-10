@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { useAddAllowed } from '@/lib/api/hooks/admin'
 import { Button } from '@/ui/Button'
@@ -13,22 +13,28 @@ const ADD_COPY = { VALIDATION_ERROR: 'El correo no es válido.' }
 export const AddAllowedForm = () => {
   const [form, setForm] = useState(EMPTY)
   const add = useAddAllowed()
+  const formRef = useRef<HTMLFormElement>(null)
   const email = form.email.trim()
   const name = form.name.trim()
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    add.mutate(name ? { email, name } : { email }, {
-      onSuccess: (added) => {
+    add.mutateAsync(name ? { email, name } : { email }).then(
+      (added) => {
         setForm(EMPTY)
         toast.success(`${added.email} añadido a la lista`)
       },
-    })
+      // En pantalla el error sale bajo el formulario; si ya no está, como aviso.
+      (error: unknown) => {
+        if (!formRef.current) toast.error(adminErrorCopy(error, ADD_COPY))
+      },
+    )
   }
 
   return (
     <Card className='p-3!'>
       <form
+        ref={formRef}
         onSubmit={submit}
         noValidate
         className='grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end'
