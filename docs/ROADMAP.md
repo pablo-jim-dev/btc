@@ -6,23 +6,34 @@
 
 ## Estado
 
-| #       | Punto                             | Estado                | Notas              |
-| ------- | --------------------------------- | --------------------- | ------------------ |
-| 1.0     | Setup y contención de seguridad   | ✅ hecho (2026-12-09) | Ver "Notas de 1.0" |
-| 1.1     | Backend: refactor + dominio       | ✅ hecho (2026-12-09) | Ver "Notas de 1.1" |
-| 1.2     | Front: fundación                  | ✅ hecho (2026-12-09) | Ver "Notas de 1.2" |
-| 1.3     | Front: flujo móvil                | ✅ hecho (2026-12-09) | Ver "Notas de 1.3" |
-| 1.4     | Piñata 3D R3F                     | ✅ hecho (2026-12-09) | Ver "Notas de 1.4" |
-| 1.5     | Front: pantallas desktop          | ✅ hecho (2026-12-09) | Ver "Notas de 1.5" |
-| 1.6     | Front: panel admin                | ✅ hecho (2026-12-09) | Ver "Notas de 1.6" |
-| 1.7     | QA, rendimiento, deploy y runbook | ⬜ pendiente          |                    |
-| 2.1–2.6 | Fase 2 (post-evento)              | ⬜ pendiente          |                    |
+| #       | Punto                             | Estado                 | Notas                                              |
+| ------- | --------------------------------- | ---------------------- | -------------------------------------------------- |
+| 1.0     | Setup y contención de seguridad   | ✅ hecho (2026-12-09)  | Ver "Notas de 1.0"                                 |
+| 1.1     | Backend: refactor + dominio       | ✅ hecho (2026-12-09)  | Ver "Notas de 1.1"                                 |
+| 1.2     | Front: fundación                  | ✅ hecho (2026-12-09)  | Ver "Notas de 1.2"                                 |
+| 1.3     | Front: flujo móvil                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.3"                                 |
+| 1.4     | Piñata 3D R3F                     | ✅ hecho (2026-12-09)  | Ver "Notas de 1.4"                                 |
+| 1.5     | Front: pantallas desktop          | ✅ hecho (2026-12-09)  | Ver "Notas de 1.5"                                 |
+| 1.6     | Front: panel admin                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.6"                                 |
+| 1.7     | QA, rendimiento, deploy y runbook | ✅ código (2026-12-10) | Ver "Notas de 1.7": faltan deploy y pruebas reales |
+| 2.1–2.6 | Fase 2 (post-evento)              | ⬜ pendiente           |                                                    |
 
 ### Pendientes operativos (fuera del código)
 
 - [x] **Rotar `ADMIN_PASSWORD` en Render** (estuvo expuesta en el bundle JS vía `VITE_ADMIN_PASSWORD`).
 - [x] Borrar `VITE_ADMIN_PASSWORD` de las variables del servicio frontend en Render.
 - [x] Push de las ramas `release/2026` (2026-12-09).
+- [ ] Push de los commits de 1.7 (front y back) — **pedir confirmación**.
+- [ ] **Confirmar vigencias de los premios**: 23 de 33 en `prizes.json` tienen `vigencia` anterior
+      al evento. Luego `seed-prizes` contra producción (`docs/DEPLOY.md`).
+- [ ] **Confirmar la fecha del freeze**: el plan dice "sáb 13 dic", pero el 13 de dic de 2026 es
+      **domingo** (el sábado es el 12). El evento es lun 14 – mar 15.
+- [ ] Render (`docs/DEPLOY.md`): variables de back y front, borrar `VITE_API_URL_LOCAL`, start
+      `dist/server.js`, Health Check `/health`, rewrite `/*` → `/index.html`, cabeceras
+      (`npm run headers:render`), plan sin sleep o monitor a `/health`. Back y front a la vez.
+      **Pedir confirmación antes de desplegar.**
+- [ ] Pruebas en iPhone y Android reales + calibrar `HIT_THRESHOLD` (`docs/QA-DISPOSITIVOS.md`).
+- [ ] Ensayo con proyector y runbook (`docs/RUNBOOK.md`). Después: exportar y reset del evento.
 
 ### Notas de 1.0 (2026-12-09)
 
@@ -315,6 +326,71 @@ Para 1.7:
 - Runbook: exportar ganadores **antes** de cualquier reset.
 - El login admite 10 fallos cada 15 min por IP: tener la contraseña a mano el día del evento.
 
+### Notas de 1.7 (2026-12-10)
+
+Hecho (código; front y back `release/2026`, sin push ni deploy):
+
+- **Backup**: `GET /admin/participants/export.xlsx` (hojas Participantes —estado, puntuación,
+  horas UTC, en lista, elegible— y Lista permitida). Botón "Exportar participantes (XLSX)" en la
+  pestaña Evento; el diálogo de reset pide exportar participantes y ganadores antes.
+- **Índices**: `tests/integration/indexes.test.ts` hace `explain("executionStats")` de las
+  consultas calientes y exige que examinen solo lo que devuelven. Encontró un problema real:
+  `finish` recorría **todo el evento** (el índice parcial `$type` de `previousTokenHash` no se
+  usaba en el `$or`). Ahora es un índice normal; `migrate()` lo sustituye al arrancar (test).
+  `npm run db:indexes` (solo lectura, sin crear colecciones) compara la BD con los modelos e
+  incluye los índices legados.
+- **Carga** (`npm run load:test`, autocannon, una sola IP como el NAT; `dist/server.js` +
+  mongod 8.3 locales en un MacBook):
+
+  | Escenario           | start (p50 / p99) | finish (p50 / p99) | Resultado |
+  | ------------------- | ----------------- | ------------------ | --------- |
+  | 300 simultáneos     | 158 / 191 ms      | 97 / 136 ms        | 300/300 ✓ |
+  | 600, 300 conexiones | 96 / 251 ms       | 67 / 218 ms        | 600/600 ✓ |
+
+  El rate limit (600 `start`/min/IP) se agotó justo en 0 con 600: más de 600 registros en el
+  mismo minuto desde el mismo NAT recibirían 429. Una ejecución con 600 conexiones a la vez dio
+  errores de conexión del cliente local (no del servidor; no se repitió). En Render la CPU del
+  plan será menor: medir en staging con `--allow-remote` si se quiere.
+
+- **E2E Playwright** (`npm run e2e`, ~1 min): registro → juego con `devicemotion` simulado → finish
+  → espera; mismo correo → "Ya participaste"; admin: import → sorteo → exports → `/display` hasta
+  los resultados (sin correos); cabeceras y rewrite SPA. Corren contra el build de producción con
+  **la CSP de Render** y fallan ante cualquier violación (`securitypolicyviolation`) o error de
+  página. El back aporta `npm run e2e:server` (Mongo en memoria, premios y 12 jugadores).
+- **CSP y cabeceras**: `src/config/securityHeaders.ts` (fuente única) → `vite preview` y
+  `npm run headers:render -- <VITE_API_URL>` para Render. `Permissions-Policy` mantiene
+  `accelerometer=(self)`. zod corre `jitless` (su sondeo de `new Function` violaba la CSP en cada
+  carga; lo detectó la guardia de los e2e).
+- **Rollback a 2D sin tocar código**: `VITE_PINATA_3D=off` (tolera mayúsculas/espacios; una errata
+  rompe el build) → Manual Deploy del front.
+- **Lighthouse móvil** (build de producción, Slow 4G + CPU 4× simulados): `/` rendimiento 86,
+  accesibilidad 100, buenas prácticas 100 (FCP 2,7 s, LCP 3,5 s, TBT 120 ms, CLS 0); `/play` 87
+  (LCP 3,8 s). El LCP es el logo y lo retrasa el JS principal (189 kB gzip, ~101 kB sin usar en
+  `/`). No se optimiza antes del evento (riesgo > beneficio en Wi-Fi). Añadidos `robots.txt`
+  (Disallow) y `meta description`.
+- **Docs**: `docs/DEPLOY.md` (Render paso a paso), `docs/RUNBOOK.md` (día del evento),
+  `docs/QA-DISPOSITIVOS.md` (móviles reales, calibración, proyector).
+- Tests: front 605 (≈99 % líneas / 94 % ramas) + 4 e2e; back 221 (≈98 % líneas). Build sin
+  secretos (`grep -ri admin dist/` → rutas, claves de caché y el nombre de la clave de sesión).
+- `/code-review` (high) en ambos repos: 0 importantes, 12 menores. Corregidos: CSP vs. zod,
+  guardia de CSP por evento (no solo consola), cabeceras solo en `vite preview`, interruptor
+  tolerante a mayúsculas, etiqueta de `/dev/pinata` con el interruptor, orden explícito de los
+  proyectos e2e, `db:indexes` sin crear colecciones e incluyendo legados, consultas admin fuera del
+  router (`participant.admin.service.ts`), cierre ordenado del e2e-server, `adminStats` cuenta
+  elegibles con `countDocuments`. Descartado: `page=1e20` ya da 400 (zod exige entero seguro;
+  queda un test de regresión).
+
+Pendiente (fuera del código, ver "Pendientes operativos"): deploy, móviles reales, calibración,
+proyector, vigencias de premios y fecha del freeze.
+
+Para la Fase 2 / después del evento:
+
+- `npm audit` (dev) del back: avisos moderados de `vitest@3` (`@vitest/mocker`, `glob`,
+  `minimatch`, `tinypool`); prod = 0. Subir a vitest 5 como el front.
+- Bundle principal 585 kB (189 kB gzip): partir `/` del resto (zod/axios/react-query solo donde se
+  usan) para bajar el LCP móvil.
+- Borrar colecciones legadas `users` y `winnerssnapshots`; rotar `ADMIN_PASSWORD` y `JWT_SECRET`.
+
 ## Decisiones
 
 - **2026-12-09** · Mecánica: agitar 40 s, un intento por correo; la puntuación (>0) es requisito y
@@ -342,6 +418,14 @@ Para 1.7:
   El contador principal son los registrados (`stats/public`).
 - **2026-12-09** · (1.4) La piñata 3D se usa en la ronda (`Arena`) y en desktop; `/done` sigue en
   2D. Cualquier fallo del 3D cae a la 2D para el resto de la sesión, sin avisar al jugador.
+- **2026-12-10** · (1.7) Rollback a 2D por variable (`VITE_PINATA_3D=off` + redeploy), no por
+  cambio de código durante el evento.
+- **2026-12-10** · (1.7) Copia de seguridad = un XLSX con participantes y lista permitida
+  (los ganadores siguen en su propio export).
+- **2026-12-10** · (1.7) La CSP vive en código (`securityHeaders.ts`) y los e2e corren bajo ella;
+  en Render se copia con `npm run headers:render`.
+- **2026-12-10** · (1.7) Recomendado plan de pago en Render del 13 al 16 de dic (sin sleep); el
+  monitor externo a `/health` es la alternativa.
 
 ---
 
@@ -517,14 +601,17 @@ Convenciones por punto: TDD (tests primero, ≥80% en lógica), archivos <400 l�
 
 ### 1.7 QA y despliegue
 
-- [ ] Playwright e2e:
-  - [ ] Registro → juego (motion simulado) → finish → espera.
-  - [ ] Segundo intento → "ya participaste".
-  - [ ] Admin: import → sorteo → display de resultados.
-- [ ] Pruebas reales en iOS Safari y Android Chrome (permiso de sensores). Lighthouse móvil.
-- [ ] Carga con `autocannon` (≈300 registros concurrentes). Índices Mongo verificados.
-- [ ] Render: instancia **sin sleep** (plan pago o cron keep-alive a `/health`) y variables nuevas.
-- [ ] Backup: export de participantes. `docs/RUNBOOK.md` del día del evento: URLs, orden de pantallas, cómo sortear y cómo hacer rollback al 2D.
+- [x] Playwright e2e:
+  - [x] Registro → juego (motion simulado) → finish → espera.
+  - [x] Segundo intento → "ya participaste".
+  - [x] Admin: import → sorteo → display de resultados.
+- [ ] Pruebas reales en iOS Safari y Android Chrome (permiso de sensores) — guía en
+      `docs/QA-DISPOSITIVOS.md`. [x] Lighthouse móvil.
+- [x] Carga con `autocannon` (≈300 registros concurrentes; también 600). Índices Mongo verificados.
+- [ ] Render: instancia **sin sleep** y variables nuevas — documentado en `docs/DEPLOY.md`,
+      **sin aplicar** (requiere confirmación).
+- [x] Backup: export de participantes. `docs/RUNBOOK.md`: URLs, orden de pantallas, cómo sortear,
+      exportar antes de resetear y rollback al 2D.
 
 ---
 
@@ -557,6 +644,7 @@ Convenciones por punto: TDD (tests primero, ≥80% en lógica), archivos <400 l�
 ## Verificación end-to-end
 
 1. `npm test` en ambos repos (cobertura ≥80% en módulos de dominio) y `npm run build` sin errores.
+   Desde 1.7 también `npm run e2e` (front) y `npm run load:test` (back).
 2. Local: back `npm run dev` + front `npm run dev`. Emular móvil con chrome-devtools (`emulate` + `DeviceMotionEvent` inyectado) y completar el flujo. Comparar capturas contra los frames del Figma (`get_screenshot`).
 3. Admin: importar la plantilla con 40 emails, seed de 40 participantes (20 en lista), sortear → 20 elegibles y N = min(premios, elegibles). Re-sorteo anula el anterior. Export XLSX correcto.
 4. Seguridad: `grep -r "ADMIN" dist/` vacío. Endpoints admin → 401 sin JWT. `/draw/latest` sin emails.

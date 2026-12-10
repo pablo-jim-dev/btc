@@ -28,7 +28,17 @@ npm test               # Vitest (jsdom + Testing Library)
 npm run test:watch
 npm run test:coverage  # cobertura v8 (umbral 80%)
 DEV_HTTPS=true npm run dev -- --host   # HTTPS local para probar sensores en un móvil real
+npm run e2e            # Playwright: arranca ../btc-backend (e2e:server, Mongo en memoria) y
+                       # `vite preview` con la CSP de Render; ~1 min (la ronda dura 40 s de verdad)
+npm run e2e:ui         # igual, con la UI de Playwright
+npm run headers:render -- <VITE_API_URL>   # cabeceras de seguridad para el dashboard de Render
 ```
+
+Primera vez: `npx playwright install chromium`. Los e2e viven en `e2e/` (`support/test.ts`
+falla ante violaciones de CSP o errores de página; `support/motion.ts` simula el acelerómetro).
+
+Despliegue: **`docs/DEPLOY.md`**. Día del evento: **`docs/RUNBOOK.md`**. Pruebas en móviles reales
+y proyector: **`docs/QA-DISPOSITIVOS.md`**. `VITE_PINATA_3D=off` fuerza la piñata 2D (rollback).
 
 Móvil real contra el backend local (misma red; `<ip>` = IP de la Mac). Sin el proxy, el móvil
 llamaría a su propio `localhost`:
@@ -46,7 +56,7 @@ mostrar nombres de rutas y pantallas, **nunca** contraseñas, tokens ni secretos
 ```
 src/
   app/            # App, routes (lazy), providers (QueryClient, Toaster), error de ruta
-  config/         # envSchema.ts (zod, también valida en el build) · env.ts
+  config/         # envSchema.ts (zod, también valida en el build) · env.ts · securityHeaders.ts (CSP)
   lib/api/        # client + errors (ApiError.code) · schemas/ · endpoints/ · hooks/ · adminSession
   lib/safeStorage # sessionStorage que no rompe si el navegador lo bloquea
   ui/             # Button, TextField, ErrorText, Card, RankRow, ScreenShell, Title, Countdown, HeroImage, Modal

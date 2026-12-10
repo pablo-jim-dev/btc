@@ -1,0 +1,108 @@
+# BTC · Piñata Digital — Runbook del evento
+
+Fiesta "Boots & Country", **lun 14 – mar 15 dic 2026**. Despliegue: `docs/DEPLOY.md`.
+Pruebas en móviles y ensayo con proyector: `docs/QA-DISPOSITIVOS.md`.
+
+## URLs
+
+| Qué                | URL                                         | Dónde                       |
+| ------------------ | ------------------------------------------- | --------------------------- |
+| Juego (móviles)    | `https://btc-v9k8.onrender.com/`            | La abre el QR               |
+| Pantalla principal | `https://btc-v9k8.onrender.com/display`     | Laptop del proyector        |
+| Panel admin        | `https://btc-v9k8.onrender.com/admin`       | **Otra** laptop (o móvil)   |
+| Salud del back     | `https://pinatabackend.onrender.com/health` | `{"status":"ok","db":"up"}` |
+
+Contraseña admin: en el gestor de contraseñas (nunca en el chat del equipo). 10 fallos seguidos
+bloquean la IP 15 min.
+
+## Roles
+
+- **Anfitrión** (laptop del proyector): avanza `/display` con botones, flechas o un mando.
+- **Operador** (otra laptop): `/admin`. Lista, sorteo, exportaciones. No proyectar esta pantalla:
+  muestra correos.
+
+## Antes de abrir puertas (T-60 min)
+
+1. `GET /health` → `ok` (si tarda ~50 s, el servicio estaba dormido: revisar plan/monitor).
+2. `/admin` → login. Cifras: **registrados 0, premios activos 33** (o los confirmados).
+   Si hay restos de pruebas: exportar participantes y luego reset (sección "Reset").
+3. Lista permitida importada (pestaña Lista → Importar → preview → merge o replace).
+   El número "en lista" cuadra con el archivo.
+4. Proyector: `/display` a pantalla completa, sin suspensión (ver `QA-DISPOSITIVOS.md`).
+5. Probar el QR desde el fondo del salón con 2 móviles (iPhone y Android) **sin** jugar.
+6. Wi-Fi del recinto: anotar si todos salen por una IP (NAT). Límite: 600 registros/min por IP;
+   con ~300 invitados sobra, pero no anunciar el QR a todo el salón en el mismo segundo.
+
+## Orden de pantallas (`/display`)
+
+| #   | Pantalla             | Qué hace el anfitrión                                                                                       |
+| --- | -------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 01  | Bienvenida           | "Comenzar" (o "Registro por QR")                                                                            |
+| 02  | Registro por QR      | Dejarla mientras la gente escanea. "Comenzar ronda" al dar la salida.                                       |
+| 03  | ¡A romper la piñata! | Contador de registrados / terminados (cada 5 s). "Volver al QR" para rezagados. "Terminar ronda" al cerrar. |
+| 04  | Terminó la ronda     | Esperar a que el operador sortee. Luego "Conocer resultados".                                               |
+| 05  | Resultados           | "Siguiente" (→ / AvPág): completa la página y pasa (12 por página).                                         |
+
+- Recargar `/display` vuelve a la bienvenida: los ganadores no se pierden, se navega de nuevo.
+- "Conocer resultados" sin sorteo → aviso "El sorteo aún no se realiza" y se queda en 04.
+- El juego es libre: los móviles juegan aunque la pantalla esté en 01 o 05. "Terminar ronda" solo
+  cambia la pantalla; no cierra registros.
+
+## Cómo sortear (operador, en `/admin`)
+
+1. Pestaña **Sorteo**. Revisar "elegibles" (= terminaron ∩ lista). Si alguien jugó con otro correo:
+   pestaña "Jugaron pero no están en la lista" → Añadir (solo si organización lo aprueba).
+2. "Realizar sorteo" → Continuar → **Sortear ahora**. N ganadores = min(premios activos, elegibles).
+3. **Exportar XLSX** de ganadores inmediatamente (y guardarlo fuera de la laptop).
+4. Avisar al anfitrión → "Conocer resultados" en `/display`.
+5. **Re-sorteo** (solo si organización lo decide): "Volver a sortear" → tercera confirmación →
+   el anterior queda anulado. El anfitrión debe **volver a pulsar "Conocer resultados"**
+   (la pantalla muestra la foto pedida al pulsarlo). Exportar otra vez.
+
+## Exportar (copias de seguridad)
+
+| Archivo                         | Dónde                                  | Contiene                                                                                  |
+| ------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `ganadores-btc-2026-….xlsx`     | Sorteo → Exportar XLSX                 | Posición, nombre, correo, puntuación, premio                                              |
+| `participantes-btc-2026-….xlsx` | Evento → Exportar participantes (XLSX) | Todos los participantes (estado, puntuación, en lista, elegible) + hoja "Lista permitida" |
+
+Exportar **ambos**: tras el sorteo, al cerrar cada noche y **siempre antes de un reset**.
+Contienen correos: guardarlos en la carpeta privada del evento, no en chats.
+
+## Reset (borra participantes y sorteos del evento)
+
+1. Exportar participantes **y** ganadores (arriba). Comprobar que los archivos abren.
+2. Evento → "Borrar participantes y sorteos" → escribir `BORRAR btc-2026` → Borrar definitivamente.
+3. Se conservan lista permitida y premios. No se puede deshacer.
+
+Entre el 14 y el 15: **no** resetear salvo que organización lo pida (cada correo juega una vez en
+todo el evento).
+
+## Problemas frecuentes
+
+| Síntoma                                         | Qué hacer                                                                                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| iPhone: "Sin acceso al movimiento"              | Tocar Reintentar → **Permitir**. Si no sale el aviso: cerrar Safari del todo (deslizar fuera) y volver a abrir el enlace. |
+| "No recibimos datos del sensor"                 | Abrir en Safari/Chrome (no dentro de Instagram/WhatsApp). Probar otro navegador.                                          |
+| "Ya participaste"                               | Correcto: un intento por correo. No hay excepción desde la app.                                                           |
+| Se apagó la pantalla a mitad                    | Desbloquear: la misma pestaña sigue (recargar reanuda el intento).                                                        |
+| Cerró la pestaña sin terminar                   | Abrir el enlace y registrarse con el **mismo correo**: vuelve a jugar (aún no había terminado).                           |
+| Móvil sin red al enviar                         | "Reintentar" conserva la puntuación.                                                                                      |
+| Piñata se ve plana (2D) en algunos móviles      | Normal: es la red de seguridad (sin WebGL o rendimiento bajo).                                                            |
+| Muchos móviles van a tirones / fallan con la 3D | **Rollback a 2D**: Render → front → `VITE_PINATA_3D=off` → Manual Deploy (2–3 min). Quien ya esté jugando termina normal. |
+| `/display` sin contador: "Reintentando…"        | Red de la laptop o back caído: abrir `/health`.                                                                           |
+| Todo el mundo recibe "Demasiadas peticiones"    | Rate limit por IP (NAT): esperar 1 min. Si persiste, revisar `TRUST_PROXY=1` en el back.                                  |
+| `/health` → 503 `db: down`                      | Atlas: estado del clúster / IP access list. El back reconecta solo.                                                       |
+| Admin vuelve al login con aviso de sesión       | Volver a entrar (la sesión dura 8 h).                                                                                     |
+
+## Rollback
+
+- **Piñata 2D**: `VITE_PINATA_3D=off` en el front + Manual Deploy (no hace falta tocar código).
+  Volver a `on` al día siguiente si se quiere.
+- **Despliegue roto**: Render → Deploys → Rollback al anterior de `release/2026` (back y front a la
+  vez). Nunca a 2025.
+
+## Cierre de cada noche
+
+1. Exportar participantes y ganadores.
+2. Anotar incidencias (modelos de móvil con problemas, tiempos) para la Fase 2.
