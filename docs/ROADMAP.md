@@ -12,7 +12,7 @@
 | 1.1     | Backend: refactor + dominio       | ✅ hecho (2026-12-09) | Ver "Notas de 1.1" |
 | 1.2     | Front: fundación                  | ✅ hecho (2026-12-09) | Ver "Notas de 1.2" |
 | 1.3     | Front: flujo móvil                | ✅ hecho (2026-12-09) | Ver "Notas de 1.3" |
-| 1.4     | Piñata 3D R3F                     | ⬜ pendiente          |                    |
+| 1.4     | Piñata 3D R3F                     | ✅ hecho (2026-12-09) | Ver "Notas de 1.4" |
 | 1.5     | Front: pantallas desktop          | ⬜ pendiente          |                    |
 | 1.6     | Front: panel admin                | ⬜ pendiente          |                    |
 | 1.7     | QA, rendimiento, deploy y runbook | ⬜ pendiente          |                    |
@@ -203,6 +203,70 @@ Pendiente para 1.7:
   desplegar" al final de `btc-backend/docs/API.md` quedó obsoleto.
 - Chunk principal 585 kB (189 kB gzip); `react-device-detect` aporta ~14 kB gzip.
 
+### Notas de 1.4 (2026-12-09)
+
+Hecho (front `release/2026`):
+
+- `features/pinata/three/`: `model/` (geometría, flecos, desgarro, texturas generadas en código,
+  materiales), `motion/` (péndulo, actor, ráfaga balística determinista con seed, efectos, cámara),
+  `scene/` (`PinataScene`, `Stage`, `renderFrame` muta three fuera de React) y `Pinata3D.tsx`.
+  Toda la lógica es pura e inmutable; three solo se toca en `scene/`.
+- Núcleo + 5 conos + medallón; 1.615 tiras de flecos instanciadas (alphaTest, flutter en el
+  vertex shader). Presupuesto < 60k triángulos (test). Daño por etapas: el cono de abajo a la
+  derecha se rasga primero (cartón a la vista), luego faltan flecos y se agrieta el núcleo.
+- Luz: key cálida + rim rojo/azul + `Lightformer` (sin HDR); `ContactShadows` solo en desktop.
+- Rotura: 5 conos + 3 gajos con física propia (gravedad, giro, rebote), dulces y confeti
+  instanciados, flash, halo y temblor de cámara; la cámara baja al suelo con los restos.
+  Con `prefers-reduced-motion`: sin vaivén ni flash; la rotura va directa a los restos.
+- **Red de seguridad** (`Pinata.tsx` → `PinataBoundary` + `fallback.ts`): sin WebGL, fallo del
+  chunk, error al pintar, contexto perdido o rendimiento bajo → `Pinata2D` el resto de la sesión
+  (`sessionStorage` `btc.pinata.fallback`). Mientras carga el chunk se ve la 2D (Suspense) y la
+  imagen queda debajo hasta los 2 primeros frames. Los golpes los cuenta el juego, no la piñata.
+- Calidad con `PerformanceMonitor`: high (dpr ≤1,75, sombras en desktop) → medium (1,5; 75 % de
+  flecos) → low (1; 50 %, menos dulces y confeti) → 2D. El nivel de partida sale del equipo
+  (núcleos y memoria); tras 3 cambios de sentido ya no vuelve a subir, pero bajar siempre puede.
+  Los límites de fps escalan con el refresco medido: 30 fps estables (modo ahorro de iOS) no
+  degradan.
+- El canvas es un 30 % mayor que la caja (`CANVAS_OVERSCAN`, sin eventos, borde desvanecido con
+  `mask-*`): el vaivén y la explosión no se cortan; el cordel se desvanece en el borde de arriba.
+- `Arena` usa 3D (misma instancia de la cuenta a la rotura). `DoneScreen` sigue en 2D (decisión:
+  montar three solo para una imagen quieta no compensa). `PlayScreen` precarga el chunk.
+- `/dev/pinata`: golpe, daño +, golpes automáticos (6/s), romper, reset, montar de nuevo
+  (reanudar ya rota), 3D/2D, tamaños 176/272/282/desktop y "Se ve: …" con el motivo del fallback.
+- 483 tests (214 de la piñata), cobertura ≈99 % líneas / 94 % ramas. Build sin secretos.
+- `/code-review` (high): 2 importantes y 4 menores. Corregidos con test: `PerformanceMonitor`
+  dejaba de medir a los ~10 s (`flipflops` cuenta cada cambio, no los vaivenes) y quitaba la red
+  de seguridad justo en la explosión; con el navegador a 30 fps se caía a la 2D sin motivo; la
+  física de la rotura simulaba todos los dulces aunque la calidad pintara menos; funciones de más
+  de 50 líneas; y (de 1.2) `adminSession` rompía el panel con el almacenamiento bloqueado.
+  Descartado: el `sizes='18rem'` de la imagen de carga ya elige la de 960 px con DPR ≥ 2.
+- Verificado en Chrome: estados intacta→rota en `/dev/pinata`, reduced motion, reanudación,
+  fallback real por fallo de chunk, y `/play?view=mobile` con `DeviceMotionEvent` simulado a 50 Hz
+  (200 golpes, mismo canvas de la cuenta a la rotura, calidad alta). Con CPU 4×: 60 fps en el
+  vaivén con 6 golpes/s y en la explosión (p95 18,6 ms), sin bajar de calidad.
+
+Cosas a saber:
+
+- Chunk `Pinata3D` 1.032 kB (285 kB gzip), solo bajo demanda; el principal no cambia (585 kB).
+- La explosión en vivo y los restos al reanudar (`/done`, recarga) se colocan con la misma seed
+  pero no siempre acaban igual: la reanudación no simula el vuelo.
+- En dev, si Vite recompila mientras carga el chunk, salta el fallback "no cargó el 3D" para esa
+  sesión: en `/dev/pinata` hay "Reintentar 3D"; en otra pestaña, `sessionStorage.clear()`.
+- Pulido posible (no bloquea): en el suelo los gajos del núcleo enseñan su lateral liso.
+
+**Para 1.5:**
+
+- Bienvenida desktop: `<Pinata damage={0} hitSignal={0} broken={false} className='w-[…]' />`
+  (3D por defecto; en desktop lleva sombra de contacto). `preloadPinata3D()` de
+  `features/pinata/loadPinata3D` adelanta la descarga si hace falta.
+- El canvas desborda un 15 % por cada lado (sin eventos): dejar aire alrededor de la caja.
+
+Pendiente para 1.7:
+
+- Rendimiento en móviles reales (el throttling de Chrome no frena la GPU) y comprobar que la
+  degradación y el fallback se comportan bien en un Android de gama baja.
+- Runbook: rollback al 2D = `variant='2d'` en `Arena.tsx` (un cambio y deploy).
+
 ## Decisiones
 
 - **2026-12-09** · Mecánica: agitar 40 s, un intento por correo; la puntuación (>0) es requisito y
@@ -226,6 +290,8 @@ Pendiente para 1.7:
 - **2026-12-09** · (1.3) Un golpe = un pico de aceleración (umbral 12 m/s², rearme < 7, ≥160 ms
   entre golpes). La rotura solo ocurre al acabar el tiempo; con 0 golpes se repite, sin enviar.
 - **2026-12-09** · (1.3) No se empieza una ronda si quedan < 70 s de la ventana de 15 min.
+- **2026-12-09** · (1.4) La piñata 3D se usa en la ronda (`Arena`) y en desktop; `/done` sigue en
+  2D. Cualquier fallo del 3D cae a la 2D para el resto de la sesión, sin avisar al jugador.
 
 ---
 
@@ -382,9 +448,9 @@ Convenciones por punto: TDD (tests primero, ≥80% en lógica), archivos <400 l�
 
 ### 1.4 Piñata 3D
 
-- [ ] Lo descrito en la sección "Piñata 3D".
-- [ ] Tests: lógica pura (`damage.ts` stage mapping, física de fragmentos determinista con seed) y smoke test de montaje.
-- [ ] Verificación visual en `/dev/pinata` (capturas con chrome-devtools) y perf trace en móvil emulado (CPU 4× throttle).
+- [x] Lo descrito en la sección "Piñata 3D".
+- [x] Tests: lógica pura (`damage.ts` stage mapping, física de fragmentos determinista con seed) y smoke test de montaje.
+- [x] Verificación visual en `/dev/pinata` (capturas con chrome-devtools) y perf trace en móvil emulado (CPU 4× throttle).
 
 ### 1.5 Desktop display
 
