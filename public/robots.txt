@@ -1,0 +1,3 @@
+# App de un evento privado: nada que indexar (y menos /admin).
+User-agent: *
+Disallow: /
