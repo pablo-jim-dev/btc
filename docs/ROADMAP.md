@@ -21,17 +21,18 @@
 ### Pendientes operativos (fuera del código)
 
 - [x] **Rotar `ADMIN_PASSWORD` en Render** (estuvo expuesta en el bundle JS vía `VITE_ADMIN_PASSWORD`).
-- [x] Borrar `VITE_ADMIN_PASSWORD` de las variables del servicio frontend en Render.
+- [x] Borrar `VITE_ADMIN_PASSWORD` de las variables del servicio frontend en Render (seguía ahí;
+      borrada de verdad el 2026-12-10 con el deploy de 1.7).
 - [x] Push de las ramas `release/2026` (2026-12-09).
-- [ ] Push de los commits de 1.7 (front y back) — **pedir confirmación**.
+- [x] Push de los commits de 1.7 (front y back) (2026-12-10).
 - [ ] **Confirmar vigencias de los premios**: 23 de 33 en `prizes.json` tienen `vigencia` anterior
       al evento. Luego `seed-prizes` contra producción (`docs/DEPLOY.md`).
 - [ ] **Confirmar la fecha del freeze**: el plan dice "sáb 13 dic", pero el 13 de dic de 2026 es
       **domingo** (el sábado es el 12). El evento es lun 14 – mar 15.
-- [ ] Render (`docs/DEPLOY.md`): variables de back y front, borrar `VITE_API_URL_LOCAL`, start
-      `dist/server.js`, Health Check `/health`, rewrite `/*` → `/index.html`, cabeceras
-      (`npm run headers:render`), plan sin sleep o monitor a `/health`. Back y front a la vez.
-      **Pedir confirmación antes de desplegar.**
+- [x] Render (2026-12-10): back `btc-backend-vwz3.onrender.com` (plan Starter, sin sleep) y front
+      `btc-v9k8.onrender.com` desde `release/2026`, Auto-Deploy off, `/health`, variables nuevas
+      (`JWT_SECRET` generado por Render), `VITE_API_URL_LOCAL` y `VITE_ADMIN_PASSWORD` borradas,
+      6 cabeceras y rewrite. Índices OK y 33 premios sembrados desde la Shell de Render.
 - [ ] Pruebas en iPhone y Android reales + calibrar `HIT_THRESHOLD` (`docs/QA-DISPOSITIVOS.md`).
 - [ ] Ensayo con proyector y runbook (`docs/RUNBOOK.md`). Después: exportar y reset del evento.
 

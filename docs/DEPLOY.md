@@ -6,10 +6,10 @@
 
 ## URLs
 
-| Servicio | Tipo en Render | URL (verificar en el dashboard)      |
-| -------- | -------------- | ------------------------------------ |
-| Front    | Static Site    | `https://btc-v9k8.onrender.com`      |
-| Back     | Web Service    | `https://pinatabackend.onrender.com` |
+| Servicio | Tipo en Render | URL                                     |
+| -------- | -------------- | --------------------------------------- |
+| Front    | Static Site    | `https://btc-v9k8.onrender.com`         |
+| Back     | Web Service    | `https://btc-backend-vwz3.onrender.com` |
 
 Si alguna cambia, actualiza `CORS_ORIGINS` (back), `VITE_API_URL`/`VITE_PUBLIC_URL` (front) y el
 QR (sale de `VITE_PUBLIC_URL`: hay que volver a desplegar el front).
@@ -45,22 +45,22 @@ Si el Start Command apuntaba a `node dist/index.js` (2025), cámbialo: ese archi
 despertar (el primer invitado vería "cargando" casi un minuto). Opciones, de mejor a peor:
 
 1. **Plan Starter** (de pago) al menos del 13 al 16 de dic: nunca duerme. Se puede bajar después.
-2. Monitor externo (UptimeRobot, cron-job.org…) con `GET https://pinatabackend.onrender.com/health`
+2. Monitor externo (UptimeRobot, cron-job.org…) con `GET https://btc-backend-vwz3.onrender.com/health`
    cada 5–10 min. Además avisa si cae. **No** usar GitHub Actions `schedule`: se retrasa
    10–30 min.
 
 Con cualquiera de las dos, el 14 abrir `/health` una hora antes para confirmar `{"status":"ok"}`.
 
-**Datos** (una vez, con la BD de producción):
+**Datos** (una vez, tras el primer deploy): en Render → back → **Shell** (la URI de Mongo no sale
+de Render; el repo está en `~/project/src` y `tsx` viene de las devDependencies del build):
 
 ```bash
-cd btc-backend
-npx tsx --env-file=.env.prod src/scripts/check-indexes.ts   # solo lectura
-npx tsx --env-file=.env.prod src/scripts/seed-prizes.ts      # premios (confirmar vigencias antes)
+npx tsx src/scripts/check-indexes.ts   # solo lectura: "Índices OK", legacyToDrop vacío
+npx tsx src/scripts/seed-prizes.ts     # upsert por rank en EVENT_SLUG (confirmar vigencias antes)
 ```
 
-`.env.prod` es local y está en `.gitignore`; bórralo al terminar. Los índices se crean solos al
-arrancar (`migrate()`); `check-indexes` confirma que coinciden con los modelos.
+Los índices se crean solos al arrancar (`migrate()`); `check-indexes` confirma que coinciden con
+los modelos. Hecho el 2026-12-10: índices OK, 33 premios en `btc-2026`.
 
 ## 2. Frontend (Static Site)
 
@@ -77,7 +77,7 @@ arrancar (`migrate()`); `check-indexes` confirma que coinciden con los modelos.
 
 | Variable                  | Valor                                           |
 | ------------------------- | ----------------------------------------------- |
-| `VITE_API_URL`            | `https://pinatabackend.onrender.com/api/v1`     |
+| `VITE_API_URL`            | `https://btc-backend-vwz3.onrender.com/api/v1`  |
 | `VITE_PUBLIC_URL`         | `https://btc-v9k8.onrender.com`                 |
 | `VITE_PINATA_3D`          | `on` (o vacía). `off` = rollback a la piñata 2D |
 | ~~`VITE_API_URL_LOCAL`~~  | **borrar** (ya no se usa)                       |
@@ -95,7 +95,7 @@ hay alguna `VITE_*PASSWORD|SECRET|TOKEN|KEY`: Render sigue sirviendo el desplieg
 **Headers** — genera las reglas con la URL real del back y cópialas tal cual (una por fila):
 
 ```bash
-cd btc && npm run headers:render -- https://pinatabackend.onrender.com/api/v1
+cd btc && npm run headers:render -- https://btc-backend-vwz3.onrender.com/api/v1
 ```
 
 Salen `Content-Security-Policy`, `Permissions-Policy` (deja `accelerometer=(self)`: sin él no hay

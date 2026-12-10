@@ -5,12 +5,12 @@ Pruebas en móviles y ensayo con proyector: `docs/QA-DISPOSITIVOS.md`.
 
 ## URLs
 
-| Qué                | URL                                         | Dónde                       |
-| ------------------ | ------------------------------------------- | --------------------------- |
-| Juego (móviles)    | `https://btc-v9k8.onrender.com/`            | La abre el QR               |
-| Pantalla principal | `https://btc-v9k8.onrender.com/display`     | Laptop del proyector        |
-| Panel admin        | `https://btc-v9k8.onrender.com/admin`       | **Otra** laptop (o móvil)   |
-| Salud del back     | `https://pinatabackend.onrender.com/health` | `{"status":"ok","db":"up"}` |
+| Qué                | URL                                            | Dónde                       |
+| ------------------ | ---------------------------------------------- | --------------------------- |
+| Juego (móviles)    | `https://btc-v9k8.onrender.com/`               | La abre el QR               |
+| Pantalla principal | `https://btc-v9k8.onrender.com/display`        | Laptop del proyector        |
+| Panel admin        | `https://btc-v9k8.onrender.com/admin`          | **Otra** laptop (o móvil)   |
+| Salud del back     | `https://btc-backend-vwz3.onrender.com/health` | `{"status":"ok","db":"up"}` |
 
 Contraseña admin: en el gestor de contraseñas (nunca en el chat del equipo). 10 fallos seguidos
 bloquean la IP 15 min.
