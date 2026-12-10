@@ -105,11 +105,7 @@ export const useResetEvent = () => {
     mutationFn: api.resetEvent,
     onSuccess: () => {
       // El sorteo ya no existe. `removeQueries` no avisa a las vistas montadas; `resetQueries` sí.
-      return Promise.all([
-        client.resetQueries({ queryKey: queryKeys.admin.draw }),
-        client.resetQueries({ queryKey: queryKeys.latestDraw }),
-        refresh(),
-      ])
+      return Promise.all([client.resetQueries({ queryKey: queryKeys.admin.draw }), refresh()])
     },
   })
 }

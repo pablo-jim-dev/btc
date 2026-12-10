@@ -58,7 +58,8 @@ export const Pinata2D = ({
             <img
               key={name}
               {...PINATA_IMAGES[name]}
-              sizes='18rem'
+              // En el proyector la caja crece con la ventana (el `rem` de `sizes` no lo sabe).
+              sizes='(min-width: 1024px) 30vw, 18rem'
               alt=''
               draggable={false}
               className={cn(

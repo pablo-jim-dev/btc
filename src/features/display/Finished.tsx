@@ -24,7 +24,11 @@ interface FinishedProps {
 
 export const Finished = ({ onBack, onResults }: FinishedProps) => {
   const { mutate, isPending } = useFetchLatestDraw()
-  const showResults = () => mutate(undefined, { onSuccess: onResults, onError: notifyDrawError })
+  const onSuccess = (draw: PublicDraw) => {
+    toast.dismiss(TOAST_ID)
+    onResults(draw)
+  }
+  const showResults = () => mutate(undefined, { onSuccess, onError: notifyDrawError })
 
   return (
     <ScreenShell layout='desktop' eyebrow='Ronda finalizada' footerNote='Resultados'>

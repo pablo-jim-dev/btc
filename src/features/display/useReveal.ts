@@ -28,6 +28,7 @@ export const useReveal = (sizes: readonly number[]) => {
   return {
     page: state.page,
     shown: state.shown,
+    isRevisit: state.isRevisit,
     hasPrevious: state.page > 0,
     hasNext: state.page < sizes.length - 1 || !isPageComplete(state),
     next: () => dispatch({ type: 'next' }),

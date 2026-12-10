@@ -13,9 +13,15 @@ const ParticipantCounter = () => {
         <span data-testid='participants' className='font-display text-counter text-gold'>
           {data?.registered ?? '—'}
         </span>
-        <span className='font-condensed text-result text-pale uppercase'>participantes</span>
+        <span className='font-condensed text-result text-pale uppercase'>
+          {data?.registered === 1 ? 'participante' : 'participantes'}
+        </span>
       </p>
-      {data && <p className='text-body text-muted'>{data.finished} ya terminaron</p>}
+      {data && (
+        <p className='text-body text-muted'>
+          {data.finished} ya {data.finished === 1 ? 'terminó' : 'terminaron'}
+        </p>
+      )}
       {isError && (
         <p role='status' className='text-body text-red'>
           Sin conexión con el servidor. Reintentando…

@@ -33,4 +33,6 @@ export const usePublicStats = () =>
     queryKey: queryKeys.publicStats,
     queryFn: ({ signal }) => getPublicStats(signal),
     refetchInterval: PUBLIC_STATS_POLL_MS,
+    // Sin red debe fallar (y avisar en pantalla), no pausar el contador en silencio.
+    networkMode: 'always',
   })

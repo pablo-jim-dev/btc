@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +10,9 @@ import { mockAdapter, type MockReply } from '@/test/mockAdapter'
 import { DisplayScreen } from './DisplayScreen'
 import { REVEAL_STEP_MS } from './useReveal'
 
-vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
+vi.mock('sonner', () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
+}))
 vi.mock('qrcode.react', () => ({
   QRCodeSVG: ({ value }: { value: string }) => <svg data-testid='qr' data-value={value} />,
 }))
@@ -66,6 +68,7 @@ beforeEach(() => {
 
 afterEach(() => {
   publicHttp.defaults.adapter = originalAdapter
+  onlineManager.setOnline(true)
 })
 
 describe('welcome and QR', () => {
@@ -134,6 +137,26 @@ describe('live', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Reintentando')
   })
 
+  it('warns instead of silently pausing when the projector goes offline', async () => {
+    await goToLive()
+    onlineManager.setOnline(false)
+    respond = () => ({ status: 500 })
+
+    await wait(PUBLIC_STATS_POLL_MS + 100)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Reintentando')
+    expect(screen.getByTestId('participants')).toHaveTextContent('41')
+  })
+
+  it('uses the singular for a single participant', async () => {
+    respond = () => ({ status: 200, data: { ...fx.publicStats, registered: 1, finished: 1 } })
+
+    await goToLive()
+
+    expect(screen.getByRole('main')).toHaveTextContent(/1participante(?!s)/)
+    expect(screen.getByRole('main')).toHaveTextContent('1 ya terminó')
+  })
+
   it('can return to the QR for latecomers', async () => {
     await goToLive()
 
@@ -152,6 +175,15 @@ describe('finished', () => {
 
     expect(toast).toHaveBeenCalledWith('El sorteo aún no se realiza', expect.anything())
     expect(screen.getByRole('heading', { name: 'Terminó la ronda' })).toBeInTheDocument()
+  })
+
+  it('removes the "no draw" toast once the results show up', async () => {
+    await goToFinished()
+    respond = () => ({ status: 200, data: draw })
+
+    await click('Conocer resultados')
+
+    expect(toast.dismiss).toHaveBeenCalledWith('display-draw')
   })
 
   it('shows other failures as errors', async () => {

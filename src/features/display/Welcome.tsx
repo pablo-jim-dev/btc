@@ -20,7 +20,7 @@ export const Welcome = ({ onStart }: { onStart: () => void }) => (
     <Scenery />
     <header className='flex items-center gap-17 pt-9'>
       <p className={CAPTION}>Fiesta de fin de año</p>
-      <Button variant='secondary' isBlock={false} className='min-h-11' onClick={onStart}>
+      <Button variant='secondary' isBlock={false} className='min-h-11!' onClick={onStart}>
         Registro por QR
       </Button>
     </header>

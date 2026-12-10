@@ -6,6 +6,8 @@ export interface RevealState {
   readonly shown: number
   /** Páginas ya reveladas del todo (en orden): al volver no se repite la animación. */
   readonly completed: number
+  /** La página actual ya se había revelado: se muestra sin animar. */
+  readonly isRevisit: boolean
 }
 
 export interface RevealAction {
@@ -17,6 +19,7 @@ export const initReveal = (sizes: readonly number[]): RevealState => ({
   page: 0,
   shown: 0,
   completed: 0,
+  isRevisit: false,
 })
 
 const sizeOf = (state: RevealState): number => state.sizes[state.page] ?? 0
@@ -31,8 +34,8 @@ const show = (state: RevealState, shown: number): RevealState => ({
 
 const goTo = (state: RevealState, page: number): RevealState => {
   if (page < 0 || page >= state.sizes.length) return state
-  const shown = page < state.completed ? (state.sizes[page] ?? 0) : 0
-  return { ...state, page, shown }
+  const isRevisit = page < state.completed
+  return { ...state, page, isRevisit, shown: isRevisit ? (state.sizes[page] ?? 0) : 0 }
 }
 
 export const revealReducer = (state: RevealState, { type }: RevealAction): RevealState => {

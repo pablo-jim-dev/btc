@@ -41,6 +41,13 @@ describe('reveal', () => {
     expect(run(back, 'next')).toMatchObject({ page: 1, shown: 2 })
   })
 
+  it('only animates a page on its first reveal', () => {
+    const full = ticks(start, 3)
+    expect(full.isRevisit).toBe(false)
+
+    expect(run(full, 'next', 'previous').isRevisit).toBe(true)
+  })
+
   it('replays a page that was left half revealed', () => {
     const half = ticks(run(start, 'next', 'next'), 1)
 

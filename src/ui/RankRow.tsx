@@ -11,7 +11,7 @@ interface RankRowProps {
 export const RankRow = ({ position, name, detail, className }: RankRowProps) => (
   <li
     className={cn(
-      'grid min-h-[3.4375rem] grid-cols-[1.875rem_minmax(0,1fr)_minmax(0,1.6fr)] items-center gap-[0.9375rem] rounded-row border border-line bg-rust px-[0.9375rem] py-2',
+      'grid min-h-[3.4375rem] grid-cols-[1.875rem_minmax(0,1fr)_minmax(0,2.2fr)] items-center gap-[0.9375rem] rounded-row border border-line bg-rust px-[0.9375rem] py-2',
       className,
     )}
   >

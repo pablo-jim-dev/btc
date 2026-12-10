@@ -9,13 +9,22 @@ import { useReveal } from './useReveal'
 import { toWinnerPages, type WinnerRow } from './winners'
 
 /** Las filas sin revelar ocupan su sitio (nada salta) pero no se ven ni se leen. */
-const WinnersTable = ({ rows, shown }: { rows: readonly WinnerRow[]; shown: number }) => (
-  <ol className='grid grid-flow-col grid-cols-2 grid-rows-[repeat(6,3.4375rem)] gap-x-4.5 gap-y-2'>
+interface WinnersTableProps {
+  rows: readonly WinnerRow[]
+  shown: number
+  isAnimated: boolean
+}
+
+const WinnersTable = ({ rows, shown, isAnimated }: WinnersTableProps) => (
+  <ol className='grid grid-flow-col grid-cols-2 grid-rows-[repeat(6,4.25rem)] gap-x-4.5 gap-y-2'>
     {rows.map((row, index) => (
       <RankRow
         key={row.position}
         {...row}
-        className={cn(index < shown ? 'motion-safe:animate-reveal' : 'invisible')}
+        className={cn(
+          index >= shown && 'invisible',
+          index < shown && isAnimated && 'motion-safe:animate-reveal',
+        )}
       />
     ))}
   </ol>
@@ -29,7 +38,7 @@ interface ResultsProps {
 export const Results = ({ draw, onRestart }: ResultsProps) => {
   const [pages] = useState(() => toWinnerPages(draw.winners))
   const [sizes] = useState(() => pages.map((page) => page.length))
-  const { page, shown, hasPrevious, hasNext, next, previous } = useReveal(sizes)
+  const { page, shown, isRevisit, hasPrevious, hasNext, next, previous } = useReveal(sizes)
 
   return (
     <ScreenShell layout='desktop' eyebrow='Ganadores' footerNote='Tabla de ganadores'>
@@ -39,7 +48,7 @@ export const Results = ({ draw, onRestart }: ResultsProps) => {
           <p className='mt-3 mb-8 text-lead text-muted'>
             Ganadores del sorteo · Página {page + 1} de {Math.max(pages.length, 1)}
           </p>
-          <WinnersTable key={page} rows={pages[page] ?? []} shown={shown} />
+          <WinnersTable key={page} rows={pages[page] ?? []} shown={shown} isAnimated={!isRevisit} />
         </section>
         <aside className='flex w-56 flex-col gap-3'>
           <Pinata variant='2d' damage={1} hitSignal={0} broken className='mb-4 w-full' />

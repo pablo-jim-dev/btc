@@ -2,7 +2,6 @@ import type { PageParams, ParticipantsParams } from '../schemas/admin'
 
 export const queryKeys = {
   publicStats: ['public', 'stats'] as const,
-  latestDraw: ['public', 'draw'] as const,
   public: ['public'] as const,
   admin: {
     all: ['admin'] as const,

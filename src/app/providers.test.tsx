@@ -24,12 +24,12 @@ describe('Providers', () => {
     adminSession.setToken('jwt')
     const client = renderProviders()
     client.setQueryData(queryKeys.admin.stats, { registered: 1 })
-    client.setQueryData(queryKeys.latestDraw, { winners: [] })
+    client.setQueryData(queryKeys.publicStats, { registered: 1 })
 
     adminSession.clearIfCurrent('jwt')
 
     expect(client.getQueryData(queryKeys.admin.stats)).toBeUndefined()
-    expect(client.getQueryData(queryKeys.latestDraw)).toBeDefined()
+    expect(client.getQueryData(queryKeys.publicStats)).toBeDefined()
   })
 
   it('keeps admin data while the session is open', () => {
