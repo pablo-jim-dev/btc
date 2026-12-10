@@ -10,6 +10,11 @@ import { queryKeys } from './queryKeys'
 export const useAdminToken = (): string | null =>
   useSyncExternalStore(adminSession.subscribe, adminSession.getToken)
 
+/** La gente juega mientras el panel está abierto. */
+export const ADMIN_STATS_POLL_MS = 10_000
+/** Sin red debe fallar (y avisar en pantalla), no quedarse en pausa. */
+const NETWORK_MODE = 'always' as const
+
 export const useAdminLogin = () =>
   useMutation({
     mutationFn: api.login,
@@ -29,6 +34,8 @@ export const useAdminStats = () => {
   return useQuery({
     queryKey: queryKeys.admin.stats,
     queryFn: ({ signal }) => api.getAdminStats(signal),
+    refetchInterval: ADMIN_STATS_POLL_MS,
+    networkMode: NETWORK_MODE,
     enabled: token !== null,
   })
 }
@@ -38,6 +45,7 @@ export const useAllowlist = (params: PageParams) => {
   return useQuery({
     queryKey: queryKeys.admin.allowlist(params),
     queryFn: ({ signal }) => api.listAllowlist(params, signal),
+    networkMode: NETWORK_MODE,
     enabled: token !== null,
     placeholderData: keepPreviousData,
   })
@@ -48,6 +56,7 @@ export const useAdminParticipants = (params: ParticipantsParams) => {
   return useQuery({
     queryKey: queryKeys.admin.participants(params),
     queryFn: ({ signal }) => api.listParticipants(params, signal),
+    networkMode: NETWORK_MODE,
     enabled: token !== null,
     placeholderData: keepPreviousData,
   })
@@ -58,6 +67,7 @@ export const useAdminDraw = () => {
   return useQuery({
     queryKey: queryKeys.admin.draw,
     queryFn: ({ signal }) => api.getAdminDraw(signal),
+    networkMode: NETWORK_MODE,
     enabled: token !== null,
   })
 }
@@ -75,28 +85,31 @@ const useRefresh = () => {
   )
 }
 
-export const useAddAllowed = () => {
+/**
+ * Si la petición falla también se refresca: pudo llegar al servidor (red cortada) o los datos ya
+ * eran otros (409/404). Sin esperar, para no retrasar el mensaje de error.
+ */
+const useAdminMutation = <TInput, TOutput>(mutationFn: (input: TInput) => Promise<TOutput>) => {
   const refresh = useRefresh()
-  return useMutation({ mutationFn: api.addAllowed, onSuccess: refresh })
+  return useMutation({ mutationFn, onSuccess: refresh, onError: () => void refresh() })
 }
 
-export const useRemoveAllowed = () => {
-  const refresh = useRefresh()
-  return useMutation({ mutationFn: api.removeAllowed, onSuccess: refresh })
-}
+export const useAddAllowed = () => useAdminMutation(api.addAllowed)
+
+export const useRemoveAllowed = () => useAdminMutation(api.removeAllowed)
 
 export const useImportAllowlist = () => {
   const refresh = useRefresh()
   return useMutation({
     mutationFn: api.importAllowlist,
     onSuccess: (report) => (report.dryRun ? undefined : refresh()),
+    onError: (_error, { dryRun }) => {
+      if (!dryRun) void refresh()
+    },
   })
 }
 
-export const useRunDraw = () => {
-  const refresh = useRefresh()
-  return useMutation({ mutationFn: api.runDraw, onSuccess: refresh })
-}
+export const useRunDraw = () => useAdminMutation(api.runDraw)
 
 export const useResetEvent = () => {
   const client = useQueryClient()
@@ -107,6 +120,7 @@ export const useResetEvent = () => {
       // El sorteo ya no existe. `removeQueries` no avisa a las vistas montadas; `resetQueries` sí.
       return Promise.all([client.resetQueries({ queryKey: queryKeys.admin.draw }), refresh()])
     },
+    onError: () => void refresh(),
   })
 }
 

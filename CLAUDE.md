@@ -49,7 +49,7 @@ src/
   config/         # envSchema.ts (zod, también valida en el build) · env.ts
   lib/api/        # client + errors (ApiError.code) · schemas/ · endpoints/ · hooks/ · adminSession
   lib/safeStorage # sessionStorage que no rompe si el navegador lo bloquea
-  ui/             # Button, TextField, ErrorText, Card, RankRow, ScreenShell, Title, Countdown, HeroImage
+  ui/             # Button, TextField, ErrorText, Card, RankRow, ScreenShell, Title, Countdown, HeroImage, Modal
   assets/         # recursos del Figma optimizados; importar desde `@/assets`
   features/
     registration/ # RegisterScreen, schema zod, enterGame (recarga en iOS)
@@ -57,7 +57,8 @@ src/
                   # attemptStore (sessionStorage), pantallas
     pinata/       # <Pinata> {damage, hitSignal, broken, variant:'3d'|'2d'}; damage.ts + Pinata2D (3D en 1.4)
     display/      # desktop: Welcome, QrRegister, Live, Finished, Results
-    admin/        # Login, Dashboard, AllowlistTable, ImportDialog, NotInListTable, DrawPanel
+    admin/        # Login, StatsSummary y pestañas: AllowlistPanel (+ImportDialog), NotInListPanel,
+                  # DrawPanel, EventPanel; adminErrors (copy por error.code)
   styles/         # tokens.css (@theme), index.css, fonts.ts
   test/           # setup, mockAdapter (axios), fixtures de docs/API.md
 ```
@@ -70,7 +71,7 @@ Los tests viven junto al código (`*.test.ts(x)`).
   `error.code` (`isApiError(error, 'ALREADY_PLAYED')`), nunca por el texto.
 - Las clases de color y tipografía salen de los tokens (`bg-rust`, `text-gold`, `font-display`,
   `text-eyebrow`…): no escribir hex sueltos.
-- `PlaceholderScreen` es provisional: bórralo cuando no quede ninguna pantalla que lo use.
+- Sin `window.confirm|alert`: los diálogos usan `ui/Modal` (`<dialog>` nativo).
 
 ## Reglas
 

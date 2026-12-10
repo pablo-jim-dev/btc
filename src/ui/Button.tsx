@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { cn } from './cn'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'text'
+export type ButtonVariant = 'primary' | 'secondary' | 'text' | 'danger'
 
 /** Símbolos "CTA / *" del Figma (3:17–3:23). El estado deshabilitado es `disabled`. */
 const BASE = cn(
@@ -16,6 +16,8 @@ const VARIANTS: Readonly<Record<ButtonVariant, string>> = {
   primary: 'bg-gold text-ink',
   secondary: 'border border-line bg-rust text-pale',
   text: 'text-gold',
+  /** Borrados y anulaciones (panel admin). */
+  danger: 'bg-red text-ink',
 }
 
 interface ButtonProps extends ComponentProps<'button'> {

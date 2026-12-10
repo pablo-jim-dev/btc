@@ -9,6 +9,19 @@ Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
   value: () => null,
 })
 
+// jsdom tampoco implementa los métodos de <dialog>: basta con el atributo `open` y su evento.
+Object.assign(HTMLDialogElement.prototype, {
+  showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '')
+  },
+  close(this: HTMLDialogElement) {
+    if (!this.hasAttribute('open')) return
+    this.removeAttribute('open')
+    // Como en el navegador: el evento llega después, no durante la llamada.
+    queueMicrotask(() => this.dispatchEvent(new Event('close')))
+  },
+})
+
 afterEach(() => {
   cleanup()
   sessionStorage.clear()
