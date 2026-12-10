@@ -9,7 +9,7 @@
 | #       | Punto                             | Estado                | Notas              |
 | ------- | --------------------------------- | --------------------- | ------------------ |
 | 1.0     | Setup y contención de seguridad   | ✅ hecho (2026-12-09) | Ver "Notas de 1.0" |
-| 1.1     | Backend: refactor + dominio       | ⬜ pendiente          |                    |
+| 1.1     | Backend: refactor + dominio       | ✅ hecho (2026-12-09) | Ver "Notas de 1.1" |
 | 1.2     | Front: fundación                  | ⬜ pendiente          |                    |
 | 1.3     | Front: flujo móvil                | ⬜ pendiente          |                    |
 | 1.4     | Piñata 3D R3F                     | ⬜ pendiente          |                    |
@@ -27,13 +27,17 @@
 ### Reset manual (temporal, hasta el panel admin de 1.6)
 
 Se quitó el reset desde el frontend (exponía la contraseña). Mientras no exista el panel admin,
-el reset de un modo (borra usuarios + todos los snapshots de ganadores de ese modo) se hace así,
-con la contraseña **ya rotada** y sin guardarla en el historial de la shell:
+el reset se hace por `curl`, con la contraseña **ya rotada** y sin guardarla en el historial:
 
 ```bash
 read -s ADMIN_PASSWORD && export ADMIN_PASSWORD
+# Backend anterior a 1.1 (el desplegado hoy): borra usuarios + snapshots del modo (0 dev, 1 prod)
 curl -X DELETE "$API_URL/api/v1/scores/<mode>/winners/last" -H "x-admin-password: $ADMIN_PASSWORD"
-# mode: 0 = desarrollo, 1 = producción. Responde 404 si no hay snapshot.
+# Backend 1.1 (release/2026): JWT + frase de confirmación; solo el evento EVENT_SLUG
+TOKEN=$(curl -s -X POST "$API_URL/api/v1/admin/login" -H 'content-type: application/json' \
+  -d "{\"password\":\"$ADMIN_PASSWORD\"}" | node -pe 'JSON.parse(require("fs").readFileSync(0)).token')
+curl -X DELETE "$API_URL/api/v1/admin/event/participants" -H "Authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' -d '{"confirm":"BORRAR btc-2026"}'
 ```
 
 ### Notas de 1.0 (2026-12-09)
@@ -53,17 +57,59 @@ Hecho:
 
 Hallazgos del `/code-review` diferidos a **1.1** (el refactor reemplaza este código):
 
-- [ ] Índice viejo `email_1_mode_1_event_1` sigue en las BDs existentes: con el nuevo modelo
-      `Participant` usar `syncIndexes()` / migración que lo elimine (revisar duplicados antes).
-- [ ] `getScores` crea el snapshot con check-then-create no atómico (dos pantallas a la vez →
-      dos snapshots). El nuevo `draw` debe ser idempotente / con confirmación.
-- [ ] `DELETE /:mode/users` deja el snapshot vivo → desaparece con el nuevo `DELETE /admin/event/participants`.
-- [ ] `/auth/register` acepta cualquier score y sobrescribe intentos (sin Zod; carrera
-      `findOne`→`save` da 500 E11000) → `participants/start|finish`.
-- [ ] `GET /scores/:mode` público devuelve emails de ganadores → `/draw/latest` sin emails.
-- [ ] Respuestas 500 con `error: err` y `console.log` en controladores legados → `errorHandler` + logger.
+- [x] Índice viejo `email_1_mode_1_event_1` → `migrate()` (al arrancar y `npm run db:migrate`) lo
+      borra de `users` (y `email_1_mode_1`). `Participant` vive en `participants` (colección nueva,
+      sin duplicados heredados); `syncIndexes()` crea `{eventSlug, email}` único.
+- [x] Snapshot no atómico → `POST /admin/draw`: índice parcial único "un sorteo `active` por evento",
+      `409 DRAW_EXISTS` sin `confirm`, re-sorteo anula el anterior (compare-and-set). Test con 5
+      peticiones concurrentes → 1 activo.
+- [x] `DELETE /:mode/users` → `DELETE /admin/event/participants` borra participantes **y sorteos** del evento.
+- [x] `/auth/register` → `participants/start|finish` con Zod, upsert atómico (reintento ante E11000),
+      score validado en servidor y `finish` idempotente.
+- [x] Emails públicos → `GET /draw/latest` solo nombre + inicial del apellido + premio (test lo verifica).
+- [x] `error: err` / `console.log` → `errorHandler` (sin internals) + logger JSON. Sin `console.*` en `src/`.
 
 Lint front: 7 warnings `react-hooks/exhaustive-deps` en pantallas legadas (se reemplazan en 1.3).
+
+### Notas de 1.1 (2026-12-09)
+
+Hecho (backend `release/2026`, contrato en `btc-backend/docs/API.md`):
+
+- Estructura `src/{config,lib,middlewares,modules/*,scripts,tests}`. `config/env.ts` (Zod, fail fast:
+  `MONGODB_URI`, `ADMIN_PASSWORD` ≥8, `JWT_SECRET` ≥32, `EVENT_SLUG`, `CORS_ORIGINS`; opcionales
+  `PORT`, `TRUST_PROXY`, `LOG_LEVEL`). `server.ts`: env → conecta → `migrate()` → listen; sin BD sale
+  con código 1; SIGTERM/SIGINT cierran HTTP + Mongo (timeout 10 s).
+- API pública: `participants/start|finish`, `draw/latest`, `stats/public`, `/health`. Admin (JWT HS256
+  8 h, `aud=btc-admin`): login, stats, allowlist CRUD + import (`merge|replace`, `dryRun` para preview)
+  - plantilla, participants (`inAllowlist`), draw + export, reset con frase `BORRAR <slug>`.
+- Seguridad: helmet, CORS por env, rate limit (start/finish 600/min/IP por el NAT del recinto;
+  lecturas 300/min; login 10 fallos/15 min), `trust proxy` 1, JSON ≤20 kB, comparación de contraseña
+  en tiempo constante, token de intento de 256 bits guardado como SHA-256, xlsx 0.20.3 del CDN,
+  `npm audit` = 0. Deps fuera: `bcrypt`, `morgan`, `cookie-parser`, `crypto-js` (bcrypt vuelve en 2.2).
+- Seeds en TS: `seed:prizes` (bulkWrite por rank + Zod sobre `prizes.json`, `--reset` ya no vacía
+  antes de insertar) y `seed:participants` (40/20 para la verificación 3; bloqueado en prod).
+- Tests: 191 (unit + integración en todos los endpoints, concurrencia de start y de draw, 401 sin
+  JWT/expirado/forjado/`alg:none`, `/draw/latest` sin emails). Cobertura ≈97 % líneas; lógica de
+  dominio ≥98 %. Smoke real de `dist/server.js` (flujo de 40 s, admin, reset, shutdown).
+- `/code-review` (high): 2 importantes corregidos con test — re-sorteo que fallaba al guardar dejaba
+  el evento sin sorteo activo (ahora se restaura el anterior) y doble `start` dejaba a la 1.ª respuesta
+  con un token inválido (gracia de 10 s para el token anterior; valores de usuario en `$literal` en el
+  pipeline). 7 nits corregidos: ruta completa en logs, `exposedHeaders` CORS, limitador por ruta, TTL
+  JWT único, columna Clasificación en el export, args del seed validados, `.prettierignore`.
+
+**Breaking change (lo resuelve 1.3):** se retiraron `/api/v1/auth/*` y `/api/v1/scores/*`. El front
+(`src/api/endpoints.js`) aún los usa → **no desplegar `release/2026` del back sobre el servicio que sirve
+el front viejo** hasta que 1.3 esté listo. En Render: `npm start` ahora corre `dist/server.js` y hay
+que añadir `JWT_SECRET`, `EVENT_SLUG=btc-2026`, `CORS_ORIGINS` antes de desplegar.
+
+Pendiente / para puntos siguientes:
+
+- 1.2: cliente tipado según `docs/API.md` (error `{error:{code,message,details}}`).
+- 1.3: llamar `start` al registrar, guardar `attemptToken` en `sessionStorage`, `finish` con
+  score entero 1..1000 tras ≥38 s; manejar `409 ALREADY_PLAYED`, `410 ATTEMPT_EXPIRED` (→ `start`),
+  `422 TOO_EARLY|INVALID_SCORE`.
+- 1.7: keep-alive a `/health`; tras el evento se pueden borrar las colecciones legadas `users` y
+  `winnerssnapshots` (la migración solo quita su índice).
 
 ## Decisiones
 
@@ -75,6 +121,12 @@ Lint front: 7 warnings `react-hooks/exhaustive-deps` en pantallas legadas (se re
 - **2026-12-09** · Allowlist: import CSV/XLSX, alta/baja individual, plantilla XLSX descargable.
 - **2026-12-09** · (1.0) Backend fija TypeScript 5.9 hasta migrar alias sin `baseUrl`.
 - **2026-12-09** · (1.0) Mientras no exista el panel admin, el reset se hace por `curl` (ver arriba).
+- **2026-12-09** · (1.1) Score = nº de golpes, entero 1..1000; `finish` válido entre 38 s y 15 min
+  desde `start` (reloj del servidor). `start` con intento `started` reemite token y reinicia el reloj;
+  si el anterior `start` fue hace <10 s (doble envío) su token sigue valiendo.
+- **2026-12-09** · (1.1) Re-sorteo anula (no borra) el anterior; reset del evento borra participantes
+  y sorteos, conserva lista permitida y premios. Pantalla pública: nombre + inicial del apellido.
+- **2026-12-09** · (1.1) Premios siguen siendo globales (por evento en 2.5).
 
 ---
 
@@ -209,12 +261,13 @@ Convenciones por punto: TDD (tests primero, ≥80% en lógica), archivos <400 l�
 
 ### 1.1 Backend
 
-- [ ] Estructura modular de arriba. Env con Zod. `server.ts` falla si no conecta la BD.
-- [ ] Módulos participants, allowlist, draw, prizes y admin, con endpoints y reglas descritas arriba.
-- [ ] Migrar los seeds a TS (`tsx`). Rate limit. CORS por env. `/health`.
-- [ ] Tests:
-  - [ ] Unit: sorteo (distribución y no repetición, N = premios, solo elegibles), normalización de emails, validación de intento (tiempo y score), parser de import (CSV/XLSX, inválidos, duplicados).
-  - [ ] Integración: supertest + mongodb-memory-server en todos los endpoints.
+- [x] Estructura modular de arriba. Env con Zod. `server.ts` falla si no conecta la BD.
+- [x] Módulos participants, allowlist, draw, prizes y admin, con endpoints y reglas descritas arriba.
+- [x] Migrar los seeds a TS (`tsx`). Rate limit. CORS por env. `/health`.
+- [x] Tests:
+  - [x] Unit: sorteo (distribución y no repetición, N = premios, solo elegibles), normalización de emails, validación de intento (tiempo y score), parser de import (CSV/XLSX, inválidos, duplicados).
+  - [x] Integración: supertest + mongodb-memory-server en todos los endpoints.
+- [x] Contrato de API para 1.2/1.3/1.5/1.6: **`btc-backend/docs/API.md`**.
 
 ### 1.2 Front fundación
 
