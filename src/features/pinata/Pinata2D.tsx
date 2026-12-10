@@ -3,6 +3,7 @@ import { PINATA_IMAGES, PINATA_STAGES } from '@/assets'
 import { cn } from '@/ui/cn'
 import { stageFromDamage } from './damage'
 import type { PinataProps } from './types'
+import { prefersReducedMotion } from './usePrefersReducedMotion'
 
 const HIT_KEYFRAMES: Keyframe[] = [
   { transform: 'rotate(0deg) scale(1)' },
@@ -11,9 +12,6 @@ const HIT_KEYFRAMES: Keyframe[] = [
   { transform: 'rotate(0deg) scale(1)' },
 ]
 const HIT_DURATION_MS = 260
-
-const prefersReducedMotion = (): boolean =>
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /** Sacude la piñata cada vez que cambia `hitSignal`. */
 const useHitShake = (hitSignal: number, isBroken: boolean) => {
@@ -31,7 +29,12 @@ const useHitShake = (hitSignal: number, isBroken: boolean) => {
 }
 
 /** Secuencia de imágenes del Figma. Es también la red de seguridad si no hay WebGL. */
-export const Pinata2D = ({ damage, hitSignal, broken, className }: PinataProps) => {
+export const Pinata2D = ({
+  damage,
+  hitSignal,
+  broken,
+  className,
+}: Omit<PinataProps, 'variant'>) => {
   const ref = useHitShake(hitSignal, broken)
   const stage = broken ? 'broken' : stageFromDamage(damage)
 
@@ -40,6 +43,7 @@ export const Pinata2D = ({ damage, hitSignal, broken, className }: PinataProps) 
       role='img'
       aria-label={broken ? 'Piñata rota' : 'Piñata'}
       data-stage={stage}
+      data-renderer='2d'
       className={cn('relative mx-auto aspect-square shrink-0', className)}
     >
       <div
