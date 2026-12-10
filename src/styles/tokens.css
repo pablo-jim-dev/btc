@@ -55,6 +55,23 @@
   --text-title: 2.4375rem;
   --text-title--line-height: 1.08;
 
+  /* Móvil: instrucciones, juego y espera (frames 02, 04 y 06). */
+  --text-title-sm: 2.0625rem;
+  --text-title-sm--line-height: 1.1;
+  --text-title-xs: 1.625rem;
+  --text-title-xs--line-height: 1.1;
+  --text-title-lg: 2.6875rem;
+  --text-title-lg--line-height: 1.08;
+
+  --text-lead: 1.25rem;
+  --text-lead--line-height: 1.26;
+  --text-result: 1.4375rem;
+  --text-result--line-height: 1.26;
+
+  /* Golpes y segundos durante la ronda: legibles mientras se agita. */
+  --text-stat: 3rem;
+  --text-stat--line-height: 1.1;
+
   --text-hero: clamp(3rem, 6.1vw, 5.5rem);
   --text-hero--line-height: 1.08;
 
@@ -62,6 +79,18 @@
   --text-countdown--line-height: 1.08;
 
   --animate-pop: pop 0.45s ease-out;
+  /* Péndulo de la piñata colgada. */
+  --animate-sway: sway 3.2s ease-in-out infinite;
+
+  @keyframes sway {
+    0%,
+    100% {
+      transform: rotate(-2.5deg);
+    }
+    50% {
+      transform: rotate(2.5deg);
+    }
+  }
 
   @keyframes pop {
     from {
