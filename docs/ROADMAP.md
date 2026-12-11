@@ -6,18 +6,18 @@
 
 ## Estado
 
-| #       | Punto                             | Estado                 | Notas                                              |
-| ------- | --------------------------------- | ---------------------- | -------------------------------------------------- |
-| 1.0     | Setup y contención de seguridad   | ✅ hecho (2026-12-09)  | Ver "Notas de 1.0"                                 |
-| 1.1     | Backend: refactor + dominio       | ✅ hecho (2026-12-09)  | Ver "Notas de 1.1"                                 |
-| 1.2     | Front: fundación                  | ✅ hecho (2026-12-09)  | Ver "Notas de 1.2"                                 |
-| 1.3     | Front: flujo móvil                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.3"                                 |
-| 1.4     | Piñata 3D R3F                     | ✅ hecho (2026-12-09)  | Ver "Notas de 1.4"                                 |
-| 1.5     | Front: pantallas desktop          | ✅ hecho (2026-12-09)  | Ver "Notas de 1.5"                                 |
-| 1.6     | Front: panel admin                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.6"                                 |
-| 1.7     | QA, rendimiento, deploy y runbook | ✅ código (2026-12-10) | Ver "Notas de 1.7": faltan deploy y pruebas reales |
-| 1.8     | Ajustes del cliente               | ✅ código (2026-12-11) | Ver "Notas de 1.8": sin commit ni deploy           |
-| 2.1–2.6 | Fase 2 (post-evento)              | ⬜ pendiente           |                                                    |
+| #       | Punto                             | Estado                 | Notas                                               |
+| ------- | --------------------------------- | ---------------------- | --------------------------------------------------- |
+| 1.0     | Setup y contención de seguridad   | ✅ hecho (2026-12-09)  | Ver "Notas de 1.0"                                  |
+| 1.1     | Backend: refactor + dominio       | ✅ hecho (2026-12-09)  | Ver "Notas de 1.1"                                  |
+| 1.2     | Front: fundación                  | ✅ hecho (2026-12-09)  | Ver "Notas de 1.2"                                  |
+| 1.3     | Front: flujo móvil                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.3"                                  |
+| 1.4     | Piñata 3D R3F                     | ✅ hecho (2026-12-09)  | Ver "Notas de 1.4"                                  |
+| 1.5     | Front: pantallas desktop          | ✅ hecho (2026-12-09)  | Ver "Notas de 1.5"                                  |
+| 1.6     | Front: panel admin                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.6"                                  |
+| 1.7     | QA, rendimiento, deploy y runbook | ✅ código (2026-12-10) | Ver "Notas de 1.7": faltan deploy y pruebas reales  |
+| 1.8     | Ajustes del cliente               | ✅ código (2026-12-11) | Ver "Notas de 1.8": commit hecho, falta push+deploy |
+| 2.1–2.6 | Fase 2 (post-evento)              | ⬜ pendiente           |                                                     |
 
 ### Pendientes operativos (fuera del código)
 
@@ -37,7 +37,7 @@
 - [x] Push y deploy de `8cca4dc` (detector de golpes + golpes visibles) y comprobado en producción
       (2026-12-11, por hash del bundle). Ronda real en iPhone: **156 golpes en 40 s** agitando fuerte
       (antes del fix eran 7) y la piñata se rompe.
-- [ ] **Push y deploy de los ajustes del cliente (1.8)**: front y back a la vez (el front nuevo llama
+- [ ] **Push y deploy de los ajustes del cliente (1.8)** (front `d0693f4`, back `cca61c4`): front y back a la vez (el front nuevo llama
       a endpoints nuevos del back). Después, repetir una ronda en el iPhone para ver los golpes más
       agresivos y comprobar que ya no sale ninguna cifra de golpes.
 - [ ] Pruebas en Android real y con una segunda persona + calibrar `HIT_THRESHOLD` (hoy 10;
@@ -403,7 +403,7 @@ Para la Fase 2 / después del evento:
 
 ### Notas de 1.8 — ajustes del cliente (2026-12-11)
 
-Hecho (código; front y back `release/2026`, **sin commit, push ni deploy**):
+Hecho (código; front `d0693f4` y back `cca61c4` en `release/2026`, commiteados, **sin push ni deploy**):
 
 - **Copy**: instrucciones, cuenta atrás, ronda y ronda sin movimiento piden explícitamente _agitar el
   celular para romper la piñata_ («¡Agita tu celular para romper la piñata!» → «¡Sigue agitando!»).
