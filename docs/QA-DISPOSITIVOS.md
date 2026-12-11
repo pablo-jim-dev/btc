@@ -51,8 +51,12 @@ de Render ya hecho (HTTPS, cabeceras y CSP reales) y apuntar los resultados en l
 
 ## Calibrar `HIT_THRESHOLD`
 
-Hoy: `HIT_THRESHOLD = 12 m/s²` (rearme < 7, ≥ 160 ms entre golpes, máx. ~6 golpes/s) en
-`src/features/game/shake.ts`. Con 2–3 personas y al menos un iPhone y un Android:
+Hoy: `HIT_THRESHOLD = 10 m/s²` (rearme si baja de 7 **o si la aceleración cambia de sentido**,
+≥ 160 ms entre golpes, máx. ~6 golpes/s) en `src/features/game/shake.ts`. La primera ronda real
+en iPhone (2026-12-10, umbral 12, rearme solo por módulo) contó **7 golpes en 40 s** agitando
+fuerte: con la muñeca el módulo no baja entre golpes, así que se añadió el rearme por cambio de
+sentido y se bajó el umbral. Daño completo de la piñata: 60 golpes. Con 2–3 personas y al menos un
+iPhone y un Android:
 
 | Prueba (una ronda cada una)               | Esperado                       |
 | ----------------------------------------- | ------------------------------ |
@@ -61,7 +65,8 @@ Hoy: `HIT_THRESHOLD = 12 m/s²` (rearme < 7, ≥ 160 ms entre golpes, máx. ~6 g
 | Agitado enérgico normal durante 40 s      | 100–240 golpes                 |
 | Agitado máximo (brazo entero)             | ≤ 240 (tope físico de 6/s)     |
 
-- Golpes muy bajos con agitado enérgico (< 60 en 40 s) en varios móviles → bajar a **10**.
+- Golpes muy bajos con agitado enérgico (< 60 en 40 s) en varios móviles → ya está en **10**;
+  si aun así salen pocos, revisar el rearme antes de seguir bajando el umbral.
 - Cuenta golpes andando o con el móvil casi quieto → subir a **14–15**.
 - Si solo falla un modelo (p. ej. Android que entrega solo `accelerationIncludingGravity`),
   anotarlo y **no** tocar el umbral global.

@@ -33,7 +33,11 @@
       `btc-v9k8.onrender.com` desde `release/2026`, Auto-Deploy off, `/health`, variables nuevas
       (`JWT_SECRET` generado por Render), `VITE_API_URL_LOCAL` y `VITE_ADMIN_PASSWORD` borradas,
       6 cabeceras y rewrite. Índices OK y 33 premios sembrados desde la Shell de Render.
-- [ ] Pruebas en iPhone y Android reales + calibrar `HIT_THRESHOLD` (`docs/QA-DISPOSITIVOS.md`).
+- [ ] **Push y deploy de `8cca4dc`** (detector de golpes + golpes visibles en la piñata; el commit
+      está solo en local y Render sigue con el detector anterior). Después, repetir la ronda en el
+      iPhone: la última medida real (antes del fix) fue 7 golpes en 40 s agitando fuerte.
+- [ ] Pruebas en iPhone y Android reales + calibrar `HIT_THRESHOLD` (hoy 10; `docs/QA-DISPOSITIVOS.md`).
+      Falta Android y una segunda persona; el iPhone ya dio una ronda real (2026-12-10).
 - [ ] Ensayo con proyector y runbook (`docs/RUNBOOK.md`). Después: exportar y reset del evento.
 
 ### Notas de 1.0 (2026-12-09)
