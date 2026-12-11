@@ -13,7 +13,7 @@ import {
 } from './rig'
 import { IDENTITY_QUAT, scale } from './vec'
 
-const STILL = { swing: 0, tilt: 0, twist: 0 }
+const STILL = { swing: 0, tilt: 0, twist: 0, roll: 0 }
 
 describe('rig', () => {
   it('hangs the piñata straight when nothing moves', () => {
@@ -42,6 +42,13 @@ describe('rig', () => {
   it('adds the idle sway unless motion is reduced', () => {
     expect(rigAngles(PENDULUM_AT_REST, 3, false)).not.toEqual(STILL)
     expect(rigAngles({ ...PENDULUM_AT_REST, swing: 0.2 }, 3, true)).toEqual(STILL)
+  })
+
+  it('carries the hit jolt, except with reduced motion', () => {
+    const jolted = { ...PENDULUM_AT_REST, roll: 0.15 }
+
+    expect(rigAngles(jolted, 3, false).roll).toBe(0.15)
+    expect(rigAngles(jolted, 3, true).roll).toBe(0)
   })
 })
 

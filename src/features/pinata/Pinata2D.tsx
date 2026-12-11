@@ -5,13 +5,23 @@ import { stageFromDamage } from './damage'
 import type { PinataProps } from './types'
 import { prefersReducedMotion } from './usePrefersReducedMotion'
 
-const HIT_KEYFRAMES: Keyframe[] = [
-  { transform: 'rotate(0deg) scale(1)' },
-  { transform: 'rotate(-7deg) scale(0.93)' },
-  { transform: 'rotate(5deg) scale(1.04)' },
-  { transform: 'rotate(0deg) scale(1)' },
+/** Golpe seco hacia un lado (alterna), con rebote y destello: tiene que notarse en cada golpe. */
+const hitKeyframes = (side: -1 | 1): Keyframe[] => [
+  { transform: 'translateX(0) rotate(0deg) scale(1)', filter: 'brightness(1)' },
+  {
+    transform: `translateX(${side * 9}%) rotate(${side * 14}deg) scale(0.86, 1.08)`,
+    filter: 'brightness(1.45)',
+    offset: 0.18,
+  },
+  {
+    transform: `translateX(${-side * 5}%) rotate(${-side * 8}deg) scale(1.06, 0.95)`,
+    filter: 'brightness(1.1)',
+    offset: 0.48,
+  },
+  { transform: `translateX(${side * 2}%) rotate(${side * 3}deg) scale(1)`, offset: 0.75 },
+  { transform: 'translateX(0) rotate(0deg) scale(1)', filter: 'brightness(1)' },
 ]
-const HIT_DURATION_MS = 260
+const HIT_DURATION_MS = 320
 
 /** Sacude la piñata cada vez que cambia `hitSignal`. */
 const useHitShake = (hitSignal: number, isBroken: boolean) => {
@@ -22,7 +32,8 @@ const useHitShake = (hitSignal: number, isBroken: boolean) => {
     if (lastSignal.current === hitSignal) return
     lastSignal.current = hitSignal
     if (isBroken || prefersReducedMotion()) return
-    ref.current?.animate?.(HIT_KEYFRAMES, { duration: HIT_DURATION_MS, easing: 'ease-out' })
+    const side = hitSignal % 2 === 0 ? -1 : 1
+    ref.current?.animate?.(hitKeyframes(side), { duration: HIT_DURATION_MS, easing: 'ease-out' })
   }, [hitSignal, isBroken])
 
   return ref

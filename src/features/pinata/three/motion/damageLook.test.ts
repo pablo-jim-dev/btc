@@ -17,7 +17,7 @@ describe('damageLook', () => {
   })
 
   it('cracks only the lower right cone at light damage (Figma 3:371)', () => {
-    const light = tears(damageFromHits(15))
+    const light = tears(damageFromHits(6))
 
     expect(light[LOWER_RIGHT]).toBeGreaterThan(0)
     expect(light[LOWER_RIGHT]).toBeLessThan(0.2)
@@ -25,18 +25,22 @@ describe('damageLook', () => {
   })
 
   it('opens the lower right cone at medium damage (Figma 3:417)', () => {
-    const look = damageLook(damageFromHits(45))
+    const look = damageLook(damageFromHits(27))
 
     expect(look.cones[LOWER_RIGHT]?.tear).toBeGreaterThan(0.6)
     expect(look.coreGap).toBe(0)
   })
 
   it('tears the left cones and cracks the core at heavy damage (Figma 3:463)', () => {
-    const look = damageLook(damageFromHits(85))
+    const look = damageLook(damageFromHits(51))
 
     expect(look.cones[LEFT]?.tear).toBeGreaterThan(0.5)
     expect(look.cones[LOWER_LEFT]?.tear).toBeGreaterThan(0)
     expect(look.coreGap).toBeGreaterThan(0)
+  })
+
+  it('cracks the paper from the first hits', () => {
+    expect(damageLook(damageFromHits(3)).cones[LOWER_RIGHT]?.tear).toBeGreaterThan(0)
   })
 
   it('only grows with damage and never goes past 1', () => {

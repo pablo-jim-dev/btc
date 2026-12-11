@@ -16,15 +16,21 @@ describe('damageFromHits', () => {
 describe('stageFromDamage', () => {
   it.each([
     [0, 'intact'],
-    [14, 'intact'],
-    [15, 'light'],
-    [39, 'light'],
-    [40, 'medium'],
-    [74, 'medium'],
-    [75, 'heavy'],
+    [4, 'intact'],
+    [5, 'light'],
+    [20, 'light'],
+    [21, 'medium'],
+    [41, 'medium'],
+    [42, 'heavy'],
     [1000, 'heavy'],
   ])('shows %d hits as %s', (hits, stage) => {
     expect(stageFromDamage(damageFromHits(hits))).toBe(stage)
+  })
+
+  // iPhone real: con 100 golpes para el daño máximo los primeros golpes no se notaban.
+  it('shows damage after the first few hits and the worst in the first half of a round', () => {
+    expect(stageFromDamage(damageFromHits(5))).not.toBe('intact')
+    expect(FULL_DAMAGE_HITS).toBeLessThanOrEqual(60)
   })
 
   it('never breaks the piñata by damage alone', () => {

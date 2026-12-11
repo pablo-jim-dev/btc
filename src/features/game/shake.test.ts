@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { motionEvent } from '@/test/motion'
-import { hasMotionData, INITIAL_SHAKE, MIN_HIT_INTERVAL_MS, registerMotion } from './shake'
+import {
+  HIT_THRESHOLD,
+  hasMotionData,
+  INITIAL_SHAKE,
+  MIN_HIT_INTERVAL_MS,
+  registerMotion,
+} from './shake'
 
 const linear = (x: number, y = 0, z = 0) => motionEvent({ acceleration: { x, y, z } })
 const withGravity = (x: number, y: number, z: number) =>
@@ -19,8 +25,25 @@ describe('registerMotion', () => {
     expect(run([linear(20), linear(1), linear(20), linear(1), linear(20)]).hits).toBe(3)
   })
 
-  it('does not rearm while the movement stays near the threshold', () => {
+  it('does not rearm while the movement keeps pushing the same way', () => {
     expect(run([linear(20), linear(10), linear(20)]).hits).toBe(1)
+  })
+
+  it('does not rearm on a turn of less than 90 degrees', () => {
+    expect(run([linear(20), linear(14, 14), linear(0, 20)]).hits).toBe(1)
+  })
+
+  // iPhone real (2026-12-10): agitar fuerte daba 7 golpes en 40 s. Al agitar con la muñeca el
+  // móvil gira y la aceleración centrípeta no deja que el módulo baje del umbral de rearme.
+  it('counts every stroke of a hard shake whose magnitude never drops', () => {
+    const strokes = Array.from({ length: 8 }, (_, i) => linear(9, i % 2 === 0 ? 18 : -18))
+
+    expect(run(strokes).hits).toBe(8)
+  })
+
+  it('counts a firm wrist shake (calibrated on a real iPhone)', () => {
+    expect(HIT_THRESHOLD).toBeLessThanOrEqual(10)
+    expect(run([linear(10.5), linear(-10.5)]).hits).toBe(2)
   })
 
   it('ignores a second peak that arrives too soon', () => {

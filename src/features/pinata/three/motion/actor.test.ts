@@ -11,6 +11,7 @@ import {
 import { isBurstSettled } from './burst'
 import { PENDULUM_AT_REST } from './pendulum'
 import { MAX_BURST_COUNTS } from './quality'
+import { SPARK_SECONDS } from './sparks'
 
 const MOTION: ActorOptions = { isReducedMotion: false, burstCounts: MAX_BURST_COUNTS }
 const REDUCED: ActorOptions = { ...MOTION, isReducedMotion: true }
@@ -73,6 +74,14 @@ describe('receiveHits', () => {
 
   it('keeps still with reduced motion', () => {
     expect(receiveHits(hanging, 3, REDUCED).pendulum).toEqual(PENDULUM_AT_REST)
+    expect(receiveHits(hanging, 3, REDUCED).sparks).toEqual([])
+  })
+
+  it('throws paper bits on every hit, which fade away on their own', () => {
+    const hit = receiveHits(receiveHits(hanging, 1, MOTION), 2, MOTION)
+
+    expect(hit.sparks.map((spark) => spark.hit)).toEqual([1, 2])
+    expect(advance(hit, SPARK_SECONDS + 0.1).sparks).toEqual([])
   })
 })
 
@@ -96,6 +105,12 @@ describe('breaking', () => {
     expect(bursting.burst?.candies).toHaveLength(16)
     expect(bursting.burst?.confetti).toHaveLength(60)
     expect(bursting.burst?.pieces).toEqual(breakActor(swinging, MOTION).burst?.pieces)
+  })
+
+  it('drops the paper bits of the hits when it explodes', () => {
+    const struck = receiveHits(createActor({ hits: 0, isBroken: false }), 1, MOTION)
+
+    expect(breakActor(struck, MOTION).sparks).toEqual([])
   })
 
   it('ignores hits and a second break once broken', () => {

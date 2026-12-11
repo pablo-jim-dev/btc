@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { FLASH_SECONDS, flashAt, framingAt, shakeAt } from './effects'
+import {
+  FLASH_SECONDS,
+  flashAt,
+  framingAt,
+  HIT_KICK,
+  HIT_LIGHT_SHARE,
+  hitKick,
+  hitLight,
+  shakeAt,
+} from './effects'
 import { length } from './vec'
 
 describe('break effects', () => {
@@ -29,5 +38,27 @@ describe('break effects', () => {
     steps
       .slice(1)
       .forEach((value, index) => expect(value).toBeGreaterThanOrEqual(steps[index] ?? 1))
+  })
+})
+
+describe('hit effects', () => {
+  const times = Array.from({ length: 30 }, (_, step) => step / 60)
+
+  it('kicks the camera on a hit, never more than HIT_KICK', () => {
+    const kicks = times.map((time) => length(hitKick(1, time)))
+
+    expect(Math.max(...kicks)).toBeGreaterThan(HIT_KICK / 2)
+    expect(Math.max(...kicks)).toBeLessThanOrEqual(HIT_KICK)
+  })
+
+  it('leaves the camera alone without a hit', () => {
+    expect(times.every((time) => length(hitKick(0, time)) === 0)).toBe(true)
+  })
+
+  it('lights the piñata on a hit, softer than the break flash', () => {
+    expect(hitLight(1)).toBe(HIT_LIGHT_SHARE)
+    expect(HIT_LIGHT_SHARE).toBeLessThan(flashAt(0))
+    expect(hitLight(0)).toBe(0)
+    expect(hitLight(0.5)).toBeLessThan(hitLight(1))
   })
 })

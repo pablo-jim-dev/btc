@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   hitPendulum,
+  hitSide,
   idleSway,
+  MAX_ROLL,
   MAX_SWING,
   type Pendulum,
   PENDULUM_AT_REST,
@@ -26,6 +28,46 @@ describe('pendulum', () => {
     expect(Math.abs(later.swing)).toBeGreaterThan(0.005)
     expect(Math.abs(later.squash)).toBeGreaterThan(0.01)
     expect(hit.gust).toBeGreaterThan(0)
+  })
+
+  // iPhone real: el golpe no se notaba. Ahora es una sacudida seca sobre su propio centro.
+  it('jolts the star around its own center right after a hit', () => {
+    const jolted = run(hitPendulum(PENDULUM_AT_REST, 1), 0.06)
+
+    expect(Math.abs(jolted.roll)).toBeGreaterThan(0.08)
+    expect(Math.sign(jolted.roll)).toBe(hitSide(1))
+  })
+
+  it('squashes and twists hard enough to read as a hit', () => {
+    const hit = hitPendulum(PENDULUM_AT_REST, 1)
+
+    expect(run(hit, 0.03).squash).toBeGreaterThan(0.08)
+    expect(Math.abs(run(hit, 0.15).twist)).toBeGreaterThan(0.05)
+  })
+
+  it('flashes on a hit and fades within a fraction of a second', () => {
+    const hit = hitPendulum(PENDULUM_AT_REST, 1)
+
+    expect(hit.flash).toBe(1)
+    expect(run(hit, 0.3).flash).toBeLessThan(0.05)
+  })
+
+  it('recovers from the jolt within a second and a half', () => {
+    const settled = run(hitPendulum(PENDULUM_AT_REST, 1), 1.5)
+
+    expect(Math.abs(settled.roll)).toBeLessThan(0.01)
+  })
+
+  it('caps the jolt however fast the hits come', () => {
+    const peak = Array.from({ length: 60 }).reduce<{ state: Pendulum; max: number }>(
+      ({ state, max }, _, hit) => {
+        const next = run(hitPendulum(state, hit), 1 / 6)
+        return { state: next, max: Math.max(max, Math.abs(next.roll)) }
+      },
+      { state: PENDULUM_AT_REST, max: 0 },
+    ).max
+
+    expect(peak).toBeLessThanOrEqual(MAX_ROLL * 1.01)
   })
 
   it('pushes the same way for the same hit number', () => {

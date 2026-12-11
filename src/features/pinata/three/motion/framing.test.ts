@@ -3,8 +3,9 @@ import { createCordGeometry } from '../model/geometry'
 import { CONE_COUNT, CONE_LENGTH, coneAxis, STAR } from '../model/layout'
 import { BURST_ARENA } from './burst'
 import { CAMERA, CANVAS_OVERSCAN, type CameraPose } from './camera'
-import { MAX_SWING } from './pendulum'
-import { rigPoint, rigRotation } from './rig'
+import { MAX_ROLL, MAX_SWING } from './pendulum'
+import { piecePoses, rigPoint, rigRotation } from './rig'
+import { quatFromAxisAngle, rotate } from './vec'
 
 /** Semiancho visible (unidades) en el plano de la estrella: el del canvas y el de su caja. */
 const canvasHalfWidth =
@@ -47,11 +48,22 @@ describe('framing of the hanging piñata', () => {
     expect(vertices.filter((vertex) => vertex.alpha > 0 && vertex.y >= boxTop)).toEqual([])
   })
 
-  it('never swings out of its canvas, however hard it is hit', () => {
+  it.each([-1, 1])('never swings or jolts out of its canvas (jolt side %d)', (side) => {
     const swung = rigRotation({ swing: MAX_SWING + IDLE_SWING, tilt: 0, twist: 0 })
-    const reach = Math.max(...tips.map((tip) => Math.abs(rigPoint(swung, tip)[0])))
+    const jolt = quatFromAxisAngle([0, 0, 1], side * MAX_ROLL)
+    const reach = Math.max(...tips.map((tip) => Math.abs(rigPoint(swung, rotate(jolt, tip))[0])))
 
     expect(reach + FRINGE_MARGIN).toBeLessThan(canvasHalfWidth)
+  })
+
+  it('jolts the pieces around the center of the star, not around the hook', () => {
+    const [still] = piecePoses({ swing: 0, tilt: 0, twist: 0, roll: 0 })
+    const [jolted] = piecePoses({ swing: 0, tilt: 0, twist: 0, roll: MAX_ROLL })
+
+    expect(Math.hypot(...(jolted?.center ?? [0, 0, 0]))).toBeCloseTo(
+      Math.hypot(...(still?.center ?? [0, 0, 0])),
+    )
+    expect(jolted?.rotation).toEqual(quatFromAxisAngle([0, 0, 1], MAX_ROLL))
   })
 
   it('lands the remains inside the canvas once the camera looks at the floor', () => {

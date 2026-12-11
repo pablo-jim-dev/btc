@@ -87,6 +87,19 @@ describe('Pinata 2D', () => {
     expect(animate).toHaveBeenCalledTimes(2)
   })
 
+  it('jolts the piñata to alternating sides, with a flash, so every hit reads', () => {
+    stubAnimate()
+    const { rerender } = render(<Pinata damage={0} hitSignal={0} broken={false} />)
+
+    rerender(<Pinata damage={0} hitSignal={1} broken={false} />)
+    rerender(<Pinata damage={0} hitSignal={2} broken={false} />)
+    const [first, second] = animate.mock.calls.map(([frames]) => (frames as Keyframe[])[1])
+
+    expect(first?.transform).toMatch(/translateX/)
+    expect(first?.transform).not.toBe(second?.transform)
+    expect(first?.filter).toMatch(/brightness/)
+  })
+
   it('works in browsers without the Web Animations API', () => {
     const { rerender } = render(<Pinata damage={0} hitSignal={0} broken={false} />)
 

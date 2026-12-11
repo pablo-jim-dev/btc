@@ -23,9 +23,11 @@ export interface RigAngles {
   readonly swing: number
   readonly tilt: number
   readonly twist: number
+  /** Sacudida del golpe sobre el centro de la estrella (no sobre el gancho). */
+  readonly roll: number
 }
 
-const STILL: RigAngles = { swing: 0, tilt: 0, twist: 0 }
+const STILL: RigAngles = { swing: 0, tilt: 0, twist: 0, roll: 0 }
 
 /** Ángulos del péndulo más el vaivén de reposo (nada con movimiento reducido). */
 export const rigAngles = (
@@ -39,11 +41,16 @@ export const rigAngles = (
     swing: pendulum.swing + idle.swing,
     tilt: pendulum.tilt + idle.tilt,
     twist: pendulum.twist + idle.twist,
+    roll: pendulum.roll,
   }
 }
 
 /** Balanceo en el plano de la pantalla, cabeceo hacia la cámara y giro sobre el cordel. */
-export const rigRotation = ({ swing, tilt, twist }: RigAngles): Quat => {
+export const rigRotation = ({
+  swing,
+  tilt,
+  twist,
+}: Pick<RigAngles, 'swing' | 'tilt' | 'twist'>): Quat => {
   if (swing === 0 && tilt === 0 && twist === 0) return [0, 0, 0, 1]
   return quatMultiply(
     quatMultiply(quatFromAxisAngle([0, 0, 1], swing), quatFromAxisAngle([1, 0, 0], tilt)),
@@ -55,9 +62,18 @@ export const rigRotation = ({ swing, tilt, twist }: RigAngles): Quat => {
 export const rigPoint = (rotation: Quat, point: Vec3): Vec3 =>
   add(PIVOT, rotate(rotation, sub(point, PIVOT)))
 
+/** Sacudida: giro en el plano de la pantalla sobre el centro de la estrella (el origen). */
+export const rollRotation = (roll: number): Quat =>
+  roll === 0 ? IDENTITY_QUAT : quatFromAxisAngle([0, 0, 1], roll)
+
 export const piecePoses = (angles: RigAngles): readonly PiecePose[] => {
-  const rotation = rigRotation(angles)
-  return PIECES.map((piece) => ({ center: rigPoint(rotation, piece.center), rotation }))
+  const hanging = rigRotation(angles)
+  const jolt = rollRotation(angles.roll)
+  const rotation = quatMultiply(hanging, jolt)
+  return PIECES.map((piece) => ({
+    center: rigPoint(hanging, rotate(jolt, piece.center)),
+    rotation,
+  }))
 }
 
 /** Desplazamiento de una pieza por el daño: giro alrededor de `pivot` y luego `shift`. */

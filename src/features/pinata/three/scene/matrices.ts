@@ -29,12 +29,13 @@ export const createScratch = (): Scratch => ({
 
 const setQuaternion = (target: Quaternion, q: Quat) => target.set(q[0], q[1], q[2], q[3])
 
-/** Gancho → giro del péndulo → squash (sobre el centro de la estrella). */
+/** Gancho → giro del péndulo → sacudida y squash (sobre el centro de la estrella). */
 export const writeRigMatrix = (
   target: Matrix4,
   rotation: Quat,
   squash: number,
   scratch: Scratch,
+  roll = 0,
 ) => {
   const amount = Math.max(-MAX_SQUASH, Math.min(MAX_SQUASH, squash))
   const [x, y, z] = PIVOT
@@ -43,6 +44,7 @@ export const writeRigMatrix = (
     scratch.matrix.makeRotationFromQuaternion(setQuaternion(scratch.quaternion, rotation)),
   )
   target.multiply(scratch.matrix.makeTranslation(-x, -y, -z))
+  if (roll !== 0) target.multiply(scratch.matrix.makeRotationZ(roll))
   target.multiply(scratch.matrix.makeScale(1 + amount * 0.5, 1 - amount, 1 + amount * 0.5))
   return target
 }
@@ -74,12 +76,16 @@ export const writeBodyMatrix = (target: Matrix4, body: Body, center: Vec3, scrat
   return target
 }
 
-/** Dulce o confeti. */
-export const writeParticleMatrix = (target: Matrix4, body: Body, scratch: Scratch) =>
+/** Dulce, confeti o papelito de un golpe (estos encogen al desaparecer). */
+export const writeParticleMatrix = (
+  target: Matrix4,
+  body: Pick<Body, 'position' | 'rotation'> & { readonly scale?: number },
+  scratch: Scratch,
+) =>
   target.compose(
     scratch.position.set(...body.position),
     setQuaternion(scratch.quaternion, body.rotation),
-    scratch.scale.set(1, 1, 1),
+    scratch.scale.setScalar(body.scale ?? 1),
   )
 
 /** Tira de flecos: base de la tira escalada (ancho, alto, alto) o colapsada si está rota. */

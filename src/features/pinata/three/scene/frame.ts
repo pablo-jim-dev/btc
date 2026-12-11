@@ -21,9 +21,11 @@ import type { ActorState } from '../motion/actor'
 import type { Burst } from '../motion/burst'
 import { cameraPose } from '../motion/camera'
 import type { DamageLook } from '../motion/damageLook'
-import { flashAt, framingAt, shakeAt } from '../motion/effects'
+import { flashAt, framingAt, hitKick, hitLight, shakeAt } from '../motion/effects'
 import type { QualityTier } from '../motion/quality'
-import { type PieceOffset, rigAngles, rigRotation } from '../motion/rig'
+import { type PieceOffset, rigAngles, rigPoint, rigRotation } from '../motion/rig'
+import { type ParticlePose, sparkPoses } from '../motion/sparks'
+import { type Vec3, ZERO } from '../motion/vec'
 import {
   createScratch,
   type Scratch,
@@ -37,6 +39,8 @@ import type { PinataResources } from './resources'
 
 const FLASH_LIGHT = 40
 const BREAK_GUST = 1.5
+/** En cada golpe la luz va delante de la estrella (desde dentro no ilumina su cara visible). */
+const HIT_LIGHT_POSITION: Vec3 = [0, 0.3, 1.6]
 
 /** Objetos montados por React (los rellenan los refs). */
 export interface SceneObjects {
@@ -92,7 +96,8 @@ const place = (object: Object3D | null, matrix: Matrix4) => {
 
 const placePieces = (objects: SceneObjects, input: FrameInput, scratch: FrameScratch) => {
   const { actor, offsets, isReducedMotion } = input
-  const rotation = rigRotation(rigAngles(actor.pendulum, actor.time, isReducedMotion))
+  const angles = rigAngles(actor.pendulum, actor.time, isReducedMotion)
+  const rotation = rigRotation(angles)
   writeRigMatrix(scratch.cordRig, rotation, 0, scratch)
   place(objects.cord, scratch.cordRig)
   if (actor.burst) {
@@ -102,7 +107,8 @@ const placePieces = (objects: SceneObjects, input: FrameInput, scratch: FrameScr
     })
     return
   }
-  writeRigMatrix(scratch.rig, rotation, isReducedMotion ? 0 : actor.pendulum.squash, scratch)
+  const squash = isReducedMotion ? 0 : actor.pendulum.squash
+  writeRigMatrix(scratch.rig, rotation, squash, scratch, angles.roll)
   offsets.forEach((offset, index) => {
     place(
       objects.pieces[index] ?? null,
@@ -113,7 +119,7 @@ const placePieces = (objects: SceneObjects, input: FrameInput, scratch: FrameScr
 
 const placeParticles = (
   mesh: InstancedMesh | null,
-  bodies: Burst['candies'] | undefined,
+  bodies: Burst['candies'] | readonly ParticlePose[] | undefined,
   limit: number,
   scratch: FrameScratch,
 ) => {
@@ -128,6 +134,13 @@ const placeParticles = (
   mesh.instanceMatrix.needsUpdate = true
 }
 
+/** Tirón de cada golpe mientras cuelga; temblor fuerte al romperse. */
+const cameraShake = ({ actor, isReducedMotion }: FrameInput, hitFlash: number): Vec3 => {
+  if (isReducedMotion) return ZERO
+  if (actor.sinceBreak === null) return hitKick(hitFlash, actor.time)
+  return shakeAt(actor.sinceBreak)
+}
+
 const updateEffects = (
   objects: SceneObjects,
   resources: PinataResources,
@@ -136,7 +149,9 @@ const updateEffects = (
 ) => {
   const { actor, isReducedMotion } = input
   const sinceBreak = actor.sinceBreak
-  const flash = sinceBreak === null || isReducedMotion ? 0 : flashAt(sinceBreak)
+  const isHanging = sinceBreak === null
+  const flash = isHanging || isReducedMotion ? 0 : flashAt(sinceBreak)
+  const hitFlash = isHanging && !isReducedMotion ? actor.pendulum.flash : 0
   const gust = sinceBreak === null ? 0 : BREAK_GUST * Math.exp(-2 * sinceBreak)
   const { uniforms } = resources.fringe
   uniforms.uTime.value = isReducedMotion ? 0 : actor.time
@@ -148,11 +163,21 @@ const updateEffects = (
     objects.glow.position.set(...(actor.burst?.origin ?? [0, 0, 0]))
     ;(objects.glow.material as MeshBasicMaterial).opacity = flash
   }
-  if (objects.flash) objects.flash.intensity = FLASH_LIGHT * flash
-  const shake = sinceBreak === null || isReducedMotion ? ([0, 0, 0] as const) : shakeAt(sinceBreak)
-  const pose = cameraPose(sinceBreak === null ? 0 : framingAt(sinceBreak), shake)
+  if (objects.flash) {
+    objects.flash.intensity = FLASH_LIGHT * Math.max(flash, hitLight(hitFlash))
+    objects.flash.position.set(...(isHanging ? HIT_LIGHT_POSITION : ZERO))
+  }
+  const pose = cameraPose(isHanging ? 0 : framingAt(sinceBreak), cameraShake(input, hitFlash))
   camera.position.set(...pose.position)
   camera.lookAt(...pose.target)
+}
+
+/** El confeti de la rotura o, mientras cuelga, los papelitos de los últimos golpes. */
+const confettiOf = ({ actor, isReducedMotion }: FrameInput) => {
+  if (actor.burst) return actor.burst.confetti
+  if (actor.sparks.length === 0) return undefined
+  const center = rigPoint(rigRotation(rigAngles(actor.pendulum, actor.time, isReducedMotion)), ZERO)
+  return sparkPoses(actor.sparks, center)
 }
 
 export const renderFrame = (
@@ -164,7 +189,7 @@ export const renderFrame = (
 ) => {
   placePieces(objects, input, scratch)
   placeParticles(objects.candies, input.actor.burst?.candies, input.tier.candies, scratch)
-  placeParticles(objects.confetti, input.actor.burst?.confetti, input.tier.confetti, scratch)
+  placeParticles(objects.confetti, confettiOf(input), input.tier.confetti, scratch)
   updateEffects(objects, resources, input, camera)
 }
 

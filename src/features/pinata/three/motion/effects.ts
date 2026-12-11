@@ -1,4 +1,7 @@
-/** Efectos de la rotura en función del tiempo desde el golpe final (segundos). */
+/**
+ * Efectos de la rotura en función del tiempo desde el golpe final (segundos) y de cada golpe en
+ * función del destello del péndulo (1 al golpear → 0).
+ */
 import type { Vec3 } from './vec'
 
 export const FLASH_SECONDS = 0.35
@@ -31,3 +34,17 @@ const smoothstep = (from: number, to: number, value: number): number => {
 
 /** 0 = encuadre de la piñata colgada, 1 = encuadre del suelo con los restos. */
 export const framingAt = (time: number): number => smoothstep(FRAMING_START, FRAMING_END, time)
+
+/** Tirón máximo de cámara (unidades) en un golpe: corto y seco. */
+export const HIT_KICK = 0.035
+/** Fracción del destello de la rotura que se ve en cada golpe. */
+export const HIT_LIGHT_SHARE = 0.3
+
+/** Tirón de cámara del golpe: senos rápidos con la envolvente del destello. */
+export const hitKick = (flash: number, time: number): Vec3 => {
+  if (flash <= 0) return [0, 0, 0]
+  const amplitude = HIT_KICK * Math.min(1, flash) ** 2
+  return [amplitude * 0.8 * Math.sin(time * 61), amplitude * 0.6 * Math.sin(time * 47 + 1.1), 0]
+}
+
+export const hitLight = (flash: number): number => HIT_LIGHT_SHARE * Math.min(1, Math.max(0, flash))

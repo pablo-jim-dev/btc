@@ -16,6 +16,7 @@ import { FIXED_STEP } from './physics'
 import { MAX_BURST_COUNTS } from './quality'
 import { hashSeed } from './random'
 import { piecePoses, rigAngles, rigPoint, rigRotation } from './rig'
+import { addSpark, ageSparks, type HitSpark } from './sparks'
 
 export type ActorPhase = 'hanging' | 'bursting' | 'settled'
 
@@ -31,6 +32,8 @@ export interface ActorState {
   readonly burst: Burst | null
   /** Pasos de física ya simulados desde la rotura. */
   readonly burstSteps: number
+  /** Papelitos de los últimos golpes (solo colgada). */
+  readonly sparks: readonly HitSpark[]
 }
 
 export interface ActorOptions {
@@ -55,6 +58,7 @@ const HANGING: Omit<ActorState, 'hits'> = {
   sinceBreak: null,
   burst: null,
   burstSteps: 0,
+  sparks: [],
 }
 
 const restingBurst = (hits: number): Burst =>
@@ -84,7 +88,12 @@ export const receiveHits = (state: ActorState, hits: number, options: ActorOptio
     return { ...state, hits }
   }
   const strength = Math.min(MAX_BATCH_STRENGTH, 1 + (hits - state.hits - 1) * 0.3)
-  return { ...state, hits, pendulum: hitPendulum(state.pendulum, hits, strength) }
+  return {
+    ...state,
+    hits,
+    pendulum: hitPendulum(state.pendulum, hits, strength),
+    sparks: addSpark(state.sparks, hits, strength),
+  }
 }
 
 export const breakActor = (state: ActorState, options: ActorOptions): ActorState => {
@@ -95,6 +104,7 @@ export const breakActor = (state: ActorState, options: ActorOptions): ActorState
       phase: 'settled',
       burst: restingBurst(state.hits),
       sinceBreak: Number.POSITIVE_INFINITY,
+      sparks: [],
     }
   }
   const angles = rigAngles(state.pendulum, state.time, false)
@@ -104,7 +114,7 @@ export const breakActor = (state: ActorState, options: ActorOptions): ActorState
     origin: rigPoint(rigRotation(angles), [0, 0, 0]),
     counts: options.burstCounts,
   })
-  return { ...state, phase: 'bursting', burst, sinceBreak: 0, burstSteps: 0 }
+  return { ...state, phase: 'bursting', burst, sinceBreak: 0, burstSteps: 0, sparks: [] }
 }
 
 /** Vuelve a colgarla entera (reset del laboratorio). */
@@ -137,6 +147,7 @@ export const advanceActor = (state: ActorState, dt: number, options: ActorOption
     ...state,
     time: state.time + frame,
     pendulum: options.isReducedMotion ? state.pendulum : stepPendulum(state.pendulum, frame),
+    sparks: state.sparks.length === 0 ? state.sparks : ageSparks(state.sparks, frame),
   }
   if (state.sinceBreak === null) return moved
   const sinceBreak = state.sinceBreak + frame

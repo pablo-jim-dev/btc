@@ -26,13 +26,14 @@ interface Wound {
 
 /** Índices: 0 arriba, 1 izquierda, 2 abajo izquierda, 3 abajo derecha, 4 derecha. */
 const CONE_WOUNDS: readonly Wound[] = [
-  { from: 0.9, to: 1, max: 0.35 },
-  { from: 0.5, to: 0.95, max: 1 },
-  { from: 0.7, to: 1, max: 0.8 },
-  { from: 0.12, to: 0.55, max: 1 },
-  { from: 0.85, to: 1, max: 0.5 },
+  { from: 0.85, to: 1, max: 0.35 },
+  { from: 0.4, to: 0.9, max: 1 },
+  { from: 0.6, to: 1, max: 0.8 },
+  // Empieza casi con el primer golpe: el daño se tiene que ver desde el principio.
+  { from: 0.04, to: 0.45, max: 1 },
+  { from: 0.75, to: 1, max: 0.5 },
 ]
-const CORE_WOUND: Wound = { from: 0.6, to: 1, max: 1 }
+const CORE_WOUND: Wound = { from: 0.5, to: 1, max: 1 }
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value))
 
