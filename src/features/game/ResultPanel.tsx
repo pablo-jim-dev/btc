@@ -4,9 +4,9 @@ import { Title } from '@/ui/Title'
 
 const EmptyRound = ({ onReplay }: { onReplay: () => void }) => (
   <>
-    <Title className='mt-2.5'>Sin golpes</Title>
+    <Title className='mt-2.5'>Sin movimiento</Title>
     <p className='mt-5.75 text-center text-result text-muted'>
-      No detectamos movimiento. Agita tu celular con más fuerza.
+      No detectamos que agitaras tu celular. Agítalo con más fuerza para romper la piñata.
     </p>
     <Button className='mt-8' onClick={onReplay}>
       Repetir
@@ -36,9 +36,6 @@ export const ResultPanel = ({
     <>
       <Title className='mt-2.5'>¡Lo lograste!</Title>
       <p className='mt-5.75 text-center text-result text-muted'>Rompiste la piñata.</p>
-      <p className='mt-2 text-center font-condensed text-cta text-gold uppercase'>
-        {score} {score === 1 ? 'golpe' : 'golpes'}
-      </p>
       <div className='mt-6 flex flex-col gap-3'>
         {errorMessage && <ErrorText className='text-center'>{errorMessage}</ErrorText>}
         <Button onClick={onSubmit} disabled={isSending}>

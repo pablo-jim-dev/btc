@@ -126,8 +126,8 @@ cualquier violación de la CSP).
 npm run load:test -- --url https://<staging>.onrender.com --allow-remote
 ```
 
-Solo contra un servicio de staging con **otra BD u otro `EVENT_SLUG`**; después, reset del evento
-desde `/admin` de ese entorno. Nunca contra producción después de importar la lista real.
+Solo contra un servicio de staging con **otra BD u otro `EVENT_SLUG`**; después, reiniciar el evento
+y eliminar la ejecución desde `/admin` de ese entorno. Nunca contra producción después de importar la lista real.
 
 ## 5. Rollback
 

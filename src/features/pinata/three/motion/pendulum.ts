@@ -55,12 +55,16 @@ const FLASH_DECAY = 14
 const MAX_STEP = 1 / 120
 const MAX_FRAME = 0.1
 
-/** Amplitud máxima (rad) por muchos golpes que lleguen: la energía se recorta, no solo la velocidad. */
-export const MAX_SWING = 0.08
-/** Sacudida máxima (rad): con el balanceo máximo, la estrella sigue dentro del canvas. */
-export const MAX_ROLL = 0.18
+/**
+ * Amplitud máxima (rad) por muchos golpes que lleguen: la energía se recorta, no solo la velocidad.
+ * El balanceo desplaza la estrella de lado y es lo que más come del canvas: se deja corto para que
+ * la sacudida (que casi no lo ocupa) pueda ser grande. Orden del cliente: golpes más agresivos.
+ */
+export const MAX_SWING = 0.06
+/** Sacudida máxima (rad, ≈ 23°): con el balanceo máximo y el tirón de cámara, la estrella cabe. */
+export const MAX_ROLL = 0.4
 const MAX_TILT = 0.22
-const MAX_TWIST = 0.5
+const MAX_TWIST = 0.7
 const MAX_GUST = 1.5
 const HIT_SEED = 0x9e3779b9
 
@@ -132,7 +136,7 @@ export const hitPendulum = (state: Pendulum, hitIndex: number, strength = 1): Pe
   const random = createRandom(HIT_SEED ^ hitIndex)
   const side = sideFrom(random)
   const push = (0.12 + random() * 0.04) * strength
-  const jolt = (3.4 + random() * 0.8) * strength
+  const jolt = (8.2 + random() * 1.2) * strength
   return {
     ...state,
     swingVelocity: capAmplitude(state.swing, state.swingVelocity + side * push, SWING, MAX_SWING),
@@ -144,11 +148,11 @@ export const hitPendulum = (state: Pendulum, hitIndex: number, strength = 1): Pe
     ),
     twistVelocity: capAmplitude(
       state.twist,
-      state.twistVelocity + (random() < 0.5 ? -1 : 1) * (0.9 + random() * 0.7) * strength,
+      state.twistVelocity + (random() < 0.5 ? -1 : 1) * (1.7 + random() * 0.9) * strength,
       TWIST,
       MAX_TWIST,
     ),
-    squashVelocity: state.squashVelocity + 4.5 * strength,
+    squashVelocity: state.squashVelocity + 9.5 * strength,
     rollVelocity: capAmplitude(state.roll, state.rollVelocity + side * jolt, ROLL, MAX_ROLL),
     flash: 1,
     gust: Math.min(MAX_GUST, state.gust + 1 * strength),

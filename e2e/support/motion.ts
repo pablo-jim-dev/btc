@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 
-/** Un pico (20 m/s²) cada 200 ms: ~5 golpes/s, por encima de HIT_THRESHOLD (12). */
+/** Un pico (20 m/s²) cada 200 ms: ~5 golpes/s, por encima de HIT_THRESHOLD (10). */
 const SHAKE_STEP_MS = 100
 const PEAK = 20
 

@@ -1,4 +1,4 @@
-import type { PageParams, ParticipantsParams } from '../schemas/admin'
+import type { PageParams, ParticipantsParams, RunsParams } from '../schemas/admin'
 
 export const queryKeys = {
   publicStats: ['public', 'stats'] as const,
@@ -8,6 +8,8 @@ export const queryKeys = {
     stats: ['admin', 'stats'] as const,
     draw: ['admin', 'draw'] as const,
     allowlist: (params: PageParams) => ['admin', 'allowlist', params] as const,
+    participantsAll: ['admin', 'participants'] as const,
     participants: (params: ParticipantsParams) => ['admin', 'participants', params] as const,
+    runs: (params: RunsParams) => ['admin', 'runs', params] as const,
   },
 } as const

@@ -100,6 +100,19 @@ describe('Pinata 2D', () => {
     expect(first?.filter).toMatch(/brightness/)
   })
 
+  it('jolts the 2D piñata hard: a wide shove and at least a 20° turn on every hit', () => {
+    stubAnimate()
+    const { rerender } = render(<Pinata damage={0} hitSignal={0} broken={false} />)
+
+    rerender(<Pinata damage={0} hitSignal={1} broken={false} />)
+    const peak = (animate.mock.calls[0]?.[0] as Keyframe[])[1]?.transform as string
+    const shove = Math.abs(Number(/translateX\((-?[\d.]+)%\)/.exec(peak)?.[1]))
+    const turn = Math.abs(Number(/rotate\((-?[\d.]+)deg\)/.exec(peak)?.[1]))
+
+    expect(shove).toBeGreaterThanOrEqual(14)
+    expect(turn).toBeGreaterThanOrEqual(20)
+  })
+
   it('works in browsers without the Web Animations API', () => {
     const { rerender } = render(<Pinata damage={0} hitSignal={0} broken={false} />)
 

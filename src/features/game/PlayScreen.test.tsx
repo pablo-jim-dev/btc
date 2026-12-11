@@ -102,6 +102,13 @@ describe('PlayScreen', () => {
     expect(document.body).not.toHaveTextContent(/puntajes|prototipo|menos tiempo|toca la piñata/i)
   })
 
+  it('tells the player to shake the phone to break the piñata, without talking about hit counts', () => {
+    setup()
+
+    expect(screen.getByText(/agita tu celular.*para romper la piñata/i)).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/cuenta como|cada movimiento/i)
+  })
+
   it('goes back to edit the data', async () => {
     setup()
 
@@ -153,20 +160,29 @@ describe('PlayScreen', () => {
     expect(screen.getByRole('timer')).toHaveTextContent('2')
   })
 
-  it('shows the time left and the hits while playing', async () => {
+  it('tells the player to shake the phone before the first hit', async () => {
     setup()
     await grantSensors()
     await countdown()
-    expect(heading()).toHaveTextContent('¡Golpea la piñata!')
+
+    expect(heading()).toHaveTextContent('¡Agita tu celular para romper la piñata!')
+  })
+
+  it('shows the time left but never the number of hits while playing', async () => {
+    setup()
+    await grantSensors()
+    await countdown()
 
     act(() => {
       for (let i = 0; i < 16; i += 1) emitHit()
     })
     await pass(800)
 
-    expect(screen.getByTestId('hits')).toHaveTextContent('16')
     expect(screen.getByTestId('seconds')).toHaveTextContent('36')
-    expect(heading()).toHaveTextContent('¡Sigue golpeando!')
+    expect(screen.queryByTestId('hits')).not.toBeInTheDocument()
+    expect(screen.queryByText('16')).not.toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/golpe/i)
+    expect(heading()).toHaveTextContent('¡Sigue agitando!')
     expect(piñata()).toHaveAttribute('data-stage', 'light')
   })
 
@@ -186,7 +202,7 @@ describe('PlayScreen', () => {
     setup()
     await playThrough(5)
     expect(heading()).toHaveTextContent('¡Lo lograste!')
-    expect(screen.getByText('5 golpes')).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/golpe|\b5\b/i)
     expect(attemptStore.loadAttempt()?.score).toBe(5)
 
     await click('Continuar')
@@ -207,6 +223,7 @@ describe('PlayScreen', () => {
 
     expect(screen.queryByRole('button', { name: 'Continuar' })).not.toBeInTheDocument()
     expect(piñata()).toHaveAttribute('data-stage', 'intact')
+    expect(screen.getByText(/agítalo con más fuerza para romper la piñata/i)).toBeInTheDocument()
     await click('Repetir')
 
     expect(screen.getByRole('timer')).toHaveTextContent('3')

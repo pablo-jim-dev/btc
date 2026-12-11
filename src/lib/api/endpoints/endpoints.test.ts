@@ -164,13 +164,68 @@ describe('admin endpoints', () => {
     expect(body()).toEqual({ confirm: true })
   })
 
-  it('resets the event with the confirmation phrase', async () => {
-    reply = { status: 200, data: fx.resetResponse }
+  it('restarts the event with the confirmation phrase and unwraps the archived run', async () => {
+    reply = { status: 201, data: fx.restartResponse }
 
-    await admin.resetEvent('BORRAR btc-2026')
+    await expect(admin.restartEvent('REINICIAR btc-2026')).resolves.toEqual(fx.run)
 
-    expect(last()).toMatchObject({ method: 'delete', url: '/admin/event/participants' })
-    expect(body()).toEqual({ confirm: 'BORRAR btc-2026' })
+    expect(last()).toMatchObject({ method: 'post', url: '/admin/event/restart' })
+    expect(body()).toEqual({ confirm: 'REINICIAR btc-2026' })
+  })
+
+  it('lists the runs of one status', async () => {
+    reply = { status: 200, data: fx.runsPage }
+
+    await expect(admin.listRuns({ status: 'archived', pageSize: 100 })).resolves.toEqual(
+      fx.runsPage,
+    )
+
+    expect(last()).toMatchObject({ method: 'get', url: '/admin/event/runs' })
+    expect(last().params).toEqual({ status: 'archived', pageSize: 100 })
+  })
+
+  it('archives and restores a run', async () => {
+    reply = { status: 200, data: fx.runResponse }
+
+    await expect(admin.setRunStatus({ id: 'run-1', status: 'archived' })).resolves.toEqual(fx.run)
+
+    expect(last()).toMatchObject({ method: 'patch', url: '/admin/event/runs/run-1' })
+    expect(body()).toEqual({ status: 'archived' })
+  })
+
+  it('deletes a run with its phrase', async () => {
+    reply = { status: 200, data: fx.deletedRun }
+
+    await expect(admin.deleteRun({ id: 'run-1', confirm: 'ELIMINAR 1' })).resolves.toEqual(
+      fx.deletedRun,
+    )
+
+    expect(last()).toMatchObject({ method: 'delete', url: '/admin/event/runs/run-1' })
+    expect(body()).toEqual({ confirm: 'ELIMINAR 1' })
+  })
+
+  it.each([
+    ['participants', admin.exportRunParticipants, '/admin/event/runs/run-1/participants.xlsx'],
+    ['winners', admin.exportRunWinners, '/admin/event/runs/run-1/winners.xlsx'],
+  ])('downloads the %s of a run', async (_label, call, url) => {
+    const blob = new Blob(['xlsx'])
+    reply = {
+      status: 200,
+      data: blob,
+      headers: { 'content-disposition': 'attachment; filename="run.xlsx"' },
+    }
+
+    await expect(call('run-1')).resolves.toEqual({ blob, filename: 'run.xlsx' })
+
+    expect(last()).toMatchObject({ url, responseType: 'blob' })
+  })
+
+  it('escapes the id of a run in the path', async () => {
+    reply = { status: 200, data: fx.runResponse }
+
+    await admin.setRunStatus({ id: 'a/b', status: 'archived' })
+
+    expect(last().url).toBe('/admin/event/runs/a%2Fb')
   })
 
   it('drops the session when the server rejects the token', async () => {

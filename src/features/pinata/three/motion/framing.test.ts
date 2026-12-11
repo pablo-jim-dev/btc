@@ -3,6 +3,7 @@ import { createCordGeometry } from '../model/geometry'
 import { CONE_COUNT, CONE_LENGTH, coneAxis, STAR } from '../model/layout'
 import { BURST_ARENA } from './burst'
 import { CAMERA, CANVAS_OVERSCAN, type CameraPose } from './camera'
+import { hitKick } from './effects'
 import { MAX_ROLL, MAX_SWING } from './pendulum'
 import { piecePoses, rigPoint, rigRotation } from './rig'
 import { quatFromAxisAngle, rotate } from './vec'
@@ -54,6 +55,18 @@ describe('framing of the hanging piñata', () => {
     const reach = Math.max(...tips.map((tip) => Math.abs(rigPoint(swung, rotate(jolt, tip))[0])))
 
     expect(reach + FRINGE_MARGIN).toBeLessThan(canvasHalfWidth)
+  })
+
+  it.each([-1, 1])('keeps the camera kick of a hit inside the canvas too (side %d)', (side) => {
+    const swung = rigRotation({ swing: MAX_SWING + IDLE_SWING, tilt: 0, twist: 0 })
+    const jolt = quatFromAxisAngle([0, 0, 1], side * MAX_ROLL)
+    const reach = Math.max(...tips.map((tip) => Math.abs(rigPoint(swung, rotate(jolt, tip))[0])))
+
+    const kickX = Math.max(
+      ...Array.from({ length: 200 }, (_, step) => Math.abs(hitKick(1, step / 100)[0])),
+    )
+
+    expect(reach + FRINGE_MARGIN + kickX).toBeLessThan(canvasHalfWidth)
   })
 
   it('jolts the pieces around the center of the star, not around the hook', () => {

@@ -42,7 +42,7 @@ export const Live = ({ onBack, onFinish }: LiveProps) => (
       <Pinata damage={0} hitSignal={0} broken={false} className='w-[18rem]' />
       <h1 className='mt-6 font-display text-screen-title text-pale'>¡A romper la piñata!</h1>
       <p className='mt-3 text-screen-lead text-muted'>
-        Juega desde tu celular. Cada golpe te acerca a romper la piñata.
+        Juega desde tu celular: agítalo para romper la piñata.
       </p>
       <ParticipantCounter />
       <div className='mt-4 flex gap-4'>

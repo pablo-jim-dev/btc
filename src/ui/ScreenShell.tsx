@@ -67,7 +67,9 @@ const DesktopShell = ({ eyebrow, footerNote, children }: ScreenShellProps) => (
 )
 
 export const ScreenShell = (props: ScreenShellProps) => (
-  <div className='relative isolate flex min-h-dvh flex-col bg-ink'>
+  // `overflow-x-clip` (no `hidden`): recorta sin crear contenedor de scroll. Las esquinas
+  // transparentes de la piñata 2D al girar sobresalen y, sin esto, el móvil podía desplazarse.
+  <div className='relative isolate flex min-h-dvh flex-col overflow-x-clip bg-ink'>
     <Backdrop />
     {props.layout === 'desktop' ? <DesktopShell {...props} /> : <MobileShell {...props} />}
   </div>

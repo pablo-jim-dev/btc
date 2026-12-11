@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 interface ModalProps {
   title: string
@@ -14,7 +14,10 @@ export const Modal = ({ title, onClose, isBusy = false, children }: ModalProps) 
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
-  useEffect(() => {
+  // Efecto de layout: su limpieza corre antes de que React retire el nodo, y solo entonces
+  // `close()` devuelve el foco al botón que abrió el diálogo (en un `useEffect` el nodo ya no
+  // está y el foco se perdía en `body`).
+  useLayoutEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
     return () => dialog?.close()

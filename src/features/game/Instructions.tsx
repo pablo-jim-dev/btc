@@ -45,8 +45,8 @@ export const Instructions = ({
       <Title className='mt-3 text-title-sm'>Instrucciones</Title>
       <Card className='mt-5.75 text-body text-muted'>
         <p>
-          Agita tu celular como si golpearas la piñata con un garrote. Cada movimiento cuenta como
-          un golpe.
+          Agita tu celular con fuerza para romper la piñata, como si la golpearas con un garrote.
+          Entre más lo agites, más se rompe.
         </p>
         <hr className='my-4 border-line' />
         <p>

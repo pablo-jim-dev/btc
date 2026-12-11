@@ -98,4 +98,34 @@ export const adminDraw = {
   },
 }
 
-export const resetResponse = { eventSlug: 'btc-2026', deletedParticipants: 41, deletedDraws: 1 }
+export const run = {
+  id: 'run-1',
+  number: 1,
+  status: 'executed',
+  closedAt: ISO,
+  archivedAt: null,
+  registered: 41,
+  finished: 38,
+  allowlisted: 60,
+  eligible: 35,
+  winnersCount: 33,
+  drawAt: ISO,
+  deletePhrase: 'ELIMINAR 1',
+}
+export const archivedRun = {
+  ...run,
+  id: 'run-2',
+  number: 2,
+  status: 'archived',
+  archivedAt: ISO,
+  deletePhrase: 'ELIMINAR 2',
+}
+export const runsPage = { items: [run], page: 1, pageSize: 100, total: 1 }
+export const restartResponse = { run }
+export const runResponse = { run }
+export const deletedRun = {
+  number: 1,
+  deletedParticipants: 41,
+  deletedDraws: 1,
+  deletedAllowlist: 60,
+}

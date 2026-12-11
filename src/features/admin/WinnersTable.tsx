@@ -7,7 +7,6 @@ const COLUMNS: ReadonlyArray<Column<Winner>> = [
   { header: 'Puesto', cell: (winner) => winner.position },
   { header: 'Nombre', cell: (winner) => `${winner.name} ${winner.lastname}` },
   { header: 'Correo', cell: (winner) => winner.email },
-  { header: 'Golpes', cell: (winner) => winner.score },
   {
     header: 'Premio',
     cell: ({ prize }) =>

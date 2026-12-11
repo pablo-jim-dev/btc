@@ -17,16 +17,19 @@ test.describe.serial('móvil: un intento por correo', () => {
     await expect(page.getByRole('heading', { name: 'Instrucciones' })).toBeVisible()
     await page.getByRole('button', { name: 'Comenzar' }).click()
 
-    // Durante la ronda los golpes suben (el detector cuenta los picos simulados).
-    const hits = page.getByTestId('hits')
-    await expect(hits).toBeVisible({ timeout: 15_000 })
-    await expect(async () => {
-      expect(Number(await hits.textContent())).toBeGreaterThan(5)
-    }).toPass({ timeout: 15_000 })
+    // El movimiento simulado arranca con la página: el título inicial («¡Agita tu celular…!») dura
+    // un instante y lo cubren los tests de PlayScreen. Aquí: ya detecta golpes y nunca muestra su
+    // cantidad (orden del cliente).
+    await expect(page.getByRole('heading', { name: '¡Sigue agitando!' })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.getByTestId('seconds')).toBeVisible()
+    await expect(page.getByText(/golpe/i)).toHaveCount(0)
 
     await expect(page.getByRole('heading', { name: '¡Lo lograste!' })).toBeVisible({
       timeout: ROUND_DONE_TIMEOUT,
     })
+    await expect(page.getByText(/golpe/i)).toHaveCount(0)
     const finish = page.waitForResponse((r) => r.url().endsWith('/participants/finish'))
     await page.getByRole('button', { name: 'Continuar' }).click()
     expect((await finish).status()).toBe(200)

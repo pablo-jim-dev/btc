@@ -21,7 +21,7 @@ export interface ParticlePose {
   readonly scale: number
 }
 
-export const SPARKS_PER_HIT = 12
+export const SPARKS_PER_HIT = 15
 export const SPARK_SECONDS = 0.7
 /** Más grandes que el confeti de la rotura: en un móvil tienen que verse. */
 export const SPARK_SIZE = 1.6
@@ -51,8 +51,8 @@ const sparkPose = (spark: HitSpark, index: number, origin: Vec3): ParticlePose =
   const push = Math.sqrt(spark.strength)
   const start: Vec3 = [side * range(random, 0.45, 0.75), range(random, -0.35, 0.4), 0.3]
   const velocity: Vec3 = [
-    side * range(random, 0.7, 2) * push,
-    range(random, 0.6, 2) * push,
+    side * range(random, 1, 2.8) * push,
+    range(random, 0.9, 2.8) * push,
     range(random, 0.1, 0.9),
   ]
   const axis = normalize([random() - 0.5, random() - 0.5, random() - 0.5])

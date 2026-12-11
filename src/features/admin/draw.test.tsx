@@ -50,6 +50,15 @@ describe('draw', () => {
     expect(body(api.calls('post /admin/draw')[0])).toEqual({ confirm: false })
   })
 
+  it('lists the winners with their prize but without the number of hits', async () => {
+    await goTo({ 'get /admin/draw': () => ok(fx.adminDraw) }, /sorteo/i)
+
+    expect(await screen.findByRole('cell', { name: 'Ana Ruiz' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Premio' })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: /golpes|puntuaci/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('cell', { name: '87' })).not.toBeInTheDocument()
+  })
+
   it('asks again before voiding an existing draw', async () => {
     const { api, user } = await goTo(
       {
@@ -165,29 +174,51 @@ describe('draw', () => {
   })
 })
 
-describe('event reset', () => {
-  const key = 'delete /admin/event/participants'
+describe('event restart', () => {
+  const key = 'post /admin/event/restart'
+  const open = async (user: ReturnType<typeof renderAdmin>['user']) => {
+    await user.click(await screen.findByRole('button', { name: 'Reiniciar evento' }))
+    return dialog(/reiniciar el evento/i)
+  }
 
-  it('requires the exact phrase', async () => {
-    const { api, user } = await goTo({ [key]: () => ok(fx.resetResponse) }, /evento/i)
+  it('requires the exact phrase and then archives the run', async () => {
+    const { api, user } = await goTo({ [key]: () => ok(fx.restartResponse, 201) }, /evento/i)
 
-    await user.click(await screen.findByRole('button', { name: 'Borrar participantes y sorteos' }))
-    const modal = dialog(/reiniciar el evento/i)
-    const confirm = modal.getByRole('button', { name: 'Borrar definitivamente' })
-    const phrase = modal.getByLabelText(/escribe BORRAR btc-2026/i)
-    await user.type(phrase, 'borrar btc-2026')
+    const modal = await open(user)
+    const confirm = modal.getByRole('button', { name: 'Reiniciar y archivar' })
+    const phrase = modal.getByLabelText(/escribe REINICIAR btc-2026/i)
+    await user.type(phrase, 'reiniciar btc-2026')
     expect(confirm).toBeDisabled()
 
     await user.clear(phrase)
-    await user.type(phrase, 'BORRAR btc-2026')
+    await user.type(phrase, 'REINICIAR btc-2026')
     await user.click(confirm)
 
-    expect(await screen.findByText(/41 participantes y 1 sorteo/i)).toBeInTheDocument()
+    expect(await screen.findByText(/ejecución 1 quedó archivada/i)).toHaveTextContent(
+      /41 participantes/i,
+    )
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(body(api.calls(key)[0])).toEqual({ confirm: 'BORRAR btc-2026' })
+    expect(body(api.calls(key)[0])).toEqual({ confirm: 'REINICIAR btc-2026' })
   })
 
-  it('exports participants and allowlist as a backup before resetting', async () => {
+  it('says that nothing is deleted', async () => {
+    const { user } = await goTo({}, /evento/i)
+
+    const modal = await open(user)
+
+    expect(modal.getByText(/no se borra nada/i)).toBeInTheDocument()
+    expect(modal.getByText(/pestaña ejecuciones/i)).toBeInTheDocument()
+  })
+
+  it('no longer offers the direct delete of participants and draws', async () => {
+    await goTo({}, /evento/i)
+
+    await screen.findByRole('button', { name: 'Reiniciar evento' })
+
+    expect(screen.queryByRole('button', { name: /borrar participantes/i })).not.toBeInTheDocument()
+  })
+
+  it('exports participants and allowlist as a backup of the live event', async () => {
     Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined })
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
     const { api, user } = await goTo(
@@ -201,24 +232,23 @@ describe('event reset', () => {
     expect(api.calls('get /admin/participants/export.xlsx')).toHaveLength(1)
   })
 
-  it('reminds to export before resetting', async () => {
-    const { user } = await goTo({}, /evento/i)
-
-    await user.click(await screen.findByRole('button', { name: 'Borrar participantes y sorteos' }))
-
-    expect(dialog(/reiniciar el evento/i).getByText(/exporta antes/i)).toHaveTextContent(
-      /participantes y los ganadores/i,
-    )
-  })
-
   it('explains INVALID_CONFIRMATION', async () => {
     const { user } = await goTo({ [key]: () => apiError(400, 'INVALID_CONFIRMATION') }, /evento/i)
 
-    await user.click(await screen.findByRole('button', { name: 'Borrar participantes y sorteos' }))
-    const modal = dialog(/reiniciar el evento/i)
-    await user.type(modal.getByLabelText(/escribe/i), 'BORRAR btc-2026')
-    await user.click(modal.getByRole('button', { name: 'Borrar definitivamente' }))
+    const modal = await open(user)
+    await user.type(modal.getByLabelText(/escribe/i), 'REINICIAR btc-2026')
+    await user.click(modal.getByRole('button', { name: 'Reiniciar y archivar' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/frase no coincide/i)
+  })
+
+  it('explains that there is nothing to archive yet', async () => {
+    const { user } = await goTo({ [key]: () => apiError(409, 'EVENT_EMPTY') }, /evento/i)
+
+    const modal = await open(user)
+    await user.type(modal.getByLabelText(/escribe/i), 'REINICIAR btc-2026')
+    await user.click(modal.getByRole('button', { name: 'Reiniciar y archivar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/nadie ha jugado/i)
   })
 })

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Button } from '@/ui/Button'
 import { ErrorText } from '@/ui/ErrorText'
 import { Modal } from '@/ui/Modal'
@@ -26,6 +26,13 @@ export const ConfirmDialog = ({
   error,
   children,
 }: ConfirmDialogProps) => {
+  // `isPending` llega con un tick de retraso: dos activaciones seguidas (lector de pantalla,
+  // automatización) enviarían la acción dos veces. El cerrojo se abre al terminar la petición.
+  const hasSent = useRef(false)
+  useEffect(() => {
+    if (!isPending) hasSent.current = false
+  }, [isPending])
+
   return (
     <Modal title={title} onClose={onCancel} isBusy={isPending}>
       <div className='mt-3 flex flex-col gap-3 text-body'>{children}</div>
@@ -41,7 +48,9 @@ export const ConfirmDialog = ({
           disabled={isPending || isConfirmDisabled}
           // El segundo clic de un doble clic no confirma el diálogo que acaba de aparecer.
           onClick={(event) => {
-            if (event.detail <= 1) onConfirm()
+            if (event.detail > 1 || hasSent.current) return
+            hasSent.current = true
+            onConfirm()
           }}
         >
           {confirmLabel}

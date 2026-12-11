@@ -25,7 +25,8 @@ bloquean la IP 15 min.
 
 1. `GET /health` → `ok` (si tarda ~50 s, el servicio estaba dormido: revisar plan/monitor).
 2. `/admin` → login. Cifras: **registrados 0, premios activos 33** (o los confirmados).
-   Si hay restos de pruebas: exportar participantes y luego reset (sección "Reset").
+   Si hay restos de pruebas: reiniciar el evento (sección "Reiniciar el evento"); quedan
+   guardados como una ejecución que luego se elimina.
 3. Lista permitida importada (pestaña Lista → Importar → preview → merge o replace).
    El número "en lista" cuadra con el archivo.
 4. Proyector: `/display` a pantalla completa, sin suspensión (ver `QA-DISPOSITIVOS.md`).
@@ -63,20 +64,27 @@ bloquean la IP 15 min.
 
 | Archivo                         | Dónde                                  | Contiene                                                                                  |
 | ------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `ganadores-btc-2026-….xlsx`     | Sorteo → Exportar XLSX                 | Posición, nombre, correo, puntuación, premio                                              |
+| `ganadores-btc-2026-….xlsx`     | Sorteo → Exportar XLSX                 | Posición, nombre, correo, premio (sin puntuación: el resultado no muestra golpes)         |
 | `participantes-btc-2026-….xlsx` | Evento → Exportar participantes (XLSX) | Todos los participantes (estado, puntuación, en lista, elegible) + hoja "Lista permitida" |
 
-Exportar **ambos**: tras el sorteo, al cerrar cada noche y **siempre antes de un reset**.
+Exportar **ambos**: tras el sorteo y al cerrar cada noche. Una ejecución ya reiniciada se descarga
+desde Ejecuciones (botones Participantes y Ganadores), **antes de eliminarla**.
 Contienen correos: guardarlos en la carpeta privada del evento, no en chats.
 
-## Reset (borra participantes y sorteos del evento)
+## Reiniciar el evento (no borra nada)
 
-1. Exportar participantes **y** ganadores (arriba). Comprobar que los archivos abren.
-2. Evento → "Borrar participantes y sorteos" → escribir `BORRAR btc-2026` → Borrar definitivamente.
-3. Se conservan lista permitida y premios. No se puede deshacer.
+1. Evento → "Reiniciar evento" → escribir `REINICIAR btc-2026` → Reiniciar y archivar.
+2. Lo jugado (participantes, sorteo y una copia de la lista) pasa a una **ejecución** y el evento
+   queda vacío para volver a jugar: el mismo correo puede jugar otra vez. Se conservan la lista
+   permitida y los premios. Si no hay nada jugado, avisa "nadie ha jugado todavía".
+3. Pestaña **Ejecuciones**: lista de lo ya ejecutado (fecha, participantes, terminaron, elegibles,
+   ganadores). Por cada una: descargar **Participantes** y **Ganadores**, **Archivar** (la quita de
+   la lista; se ve en "Archivadas" y se puede **Restaurar**) o **Eliminar**.
+4. **Eliminar** sí borra para siempre esa ejecución (participantes, sorteo y copia de la lista) y
+   pide escribir `ELIMINAR <n>`. Descargar antes los dos archivos.
 
-Entre el 14 y el 15: **no** resetear salvo que organización lo pida (cada correo juega una vez en
-todo el evento).
+Entre el 14 y el 15: **no** reiniciar salvo que organización lo pida (cada correo juega una vez en
+cada ejecución, así que quien ya jugó podría volver a participar).
 
 ## Problemas frecuentes
 

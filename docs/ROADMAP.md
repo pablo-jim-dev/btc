@@ -16,6 +16,7 @@
 | 1.5     | Front: pantallas desktop          | ✅ hecho (2026-12-09)  | Ver "Notas de 1.5"                                 |
 | 1.6     | Front: panel admin                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.6"                                 |
 | 1.7     | QA, rendimiento, deploy y runbook | ✅ código (2026-12-10) | Ver "Notas de 1.7": faltan deploy y pruebas reales |
+| 1.8     | Ajustes del cliente               | ✅ código (2026-12-11) | Ver "Notas de 1.8": sin commit ni deploy           |
 | 2.1–2.6 | Fase 2 (post-evento)              | ⬜ pendiente           |                                                    |
 
 ### Pendientes operativos (fuera del código)
@@ -33,12 +34,16 @@
       `btc-v9k8.onrender.com` desde `release/2026`, Auto-Deploy off, `/health`, variables nuevas
       (`JWT_SECRET` generado por Render), `VITE_API_URL_LOCAL` y `VITE_ADMIN_PASSWORD` borradas,
       6 cabeceras y rewrite. Índices OK y 33 premios sembrados desde la Shell de Render.
-- [ ] **Push y deploy de `8cca4dc`** (detector de golpes + golpes visibles en la piñata; el commit
-      está solo en local y Render sigue con el detector anterior). Después, repetir la ronda en el
-      iPhone: la última medida real (antes del fix) fue 7 golpes en 40 s agitando fuerte.
-- [ ] Pruebas en iPhone y Android reales + calibrar `HIT_THRESHOLD` (hoy 10; `docs/QA-DISPOSITIVOS.md`).
-      Falta Android y una segunda persona; el iPhone ya dio una ronda real (2026-12-10).
-- [ ] Ensayo con proyector y runbook (`docs/RUNBOOK.md`). Después: exportar y reset del evento.
+- [x] Push y deploy de `8cca4dc` (detector de golpes + golpes visibles) y comprobado en producción
+      (2026-12-11, por hash del bundle). Ronda real en iPhone: **156 golpes en 40 s** agitando fuerte
+      (antes del fix eran 7) y la piñata se rompe.
+- [ ] **Push y deploy de los ajustes del cliente (1.8)**: front y back a la vez (el front nuevo llama
+      a endpoints nuevos del back). Después, repetir una ronda en el iPhone para ver los golpes más
+      agresivos y comprobar que ya no sale ninguna cifra de golpes.
+- [ ] Pruebas en Android real y con una segunda persona + calibrar `HIT_THRESHOLD` (hoy 10;
+      `docs/QA-DISPOSITIVOS.md`). El iPhone ya dio una ronda real.
+- [ ] Ensayo con proyector y runbook (`docs/RUNBOOK.md`). Después: reiniciar el evento (archiva) y
+      eliminar la ejecución de prueba desde Ejecuciones.
 
 ### Notas de 1.0 (2026-12-09)
 
@@ -395,6 +400,64 @@ Para la Fase 2 / después del evento:
 - Bundle principal 585 kB (189 kB gzip): partir `/` del resto (zod/axios/react-query solo donde se
   usan) para bajar el LCP móvil.
 - Borrar colecciones legadas `users` y `winnerssnapshots`; rotar `ADMIN_PASSWORD` y `JWT_SECRET`.
+
+### Notas de 1.8 — ajustes del cliente (2026-12-11)
+
+Hecho (código; front y back `release/2026`, **sin commit, push ni deploy**):
+
+- **Copy**: instrucciones, cuenta atrás, ronda y ronda sin movimiento piden explícitamente _agitar el
+  celular para romper la piñata_ («¡Agita tu celular para romper la piñata!» → «¡Sigue agitando!»).
+  Se mantiene «celular» (es la palabra del resto de la app).
+- **Sin cifra de golpes** (orden del cliente): fuera de la pantalla de ronda (queda solo el tiempo),
+  de «¡Lo lograste!», de la tabla de ganadores del admin y del XLSX de ganadores (sin columna
+  «Puntuación»). La pantalla pública de resultados ya no la llevaba. **Siguen** con puntuación, a
+  propósito: la pestaña «Jugaron pero no están en la lista» (admin), la copia de seguridad de
+  participantes (XLSX) y `/dev/pinata` (solo desarrollo). El front sigue enviando el score al
+  servidor (es el requisito `> 0`).
+- **Golpes más agresivos** (3D y 2D). Picos por golpe, antes → ahora: sacudida sobre el centro
+  0,13 → 0,30 rad (7° → 17°; tope 0,18 → 0,40), squash 0,10 → 0,22, giro sobre el cordel
+  0,34–0,43 → 0,60, tirón de cámara 0,035 → 0,05, 15 papelitos por golpe más rápidos; en 2D el
+  empujón pasa de 9 % / 14° a 16 % / 24°. **El balanceo lateral baja** (tope 0,08 → 0,06): era lo
+  que más ocupaba del canvas y el margen real era de solo 0,03 unidades, así que la fuerza se pasó
+  a la sacudida, que casi no lo usa. `framing.test.ts` incluye ahora el tirón de cámara.
+  **No se ha visto en un móvil real**: revisar a ojo y, si hace falta, tocar `MAX_ROLL`, `jolt` y
+  `squash` en `pendulum.ts` (más amplitud exige más canvas: `CANVAS_OVERSCAN`).
+- **Ejecuciones del evento** (backend `src/modules/runs`, front pestañas «Evento» y «Ejecuciones»).
+  _Interpretación_: «reiniciar el evento, listar y archivar o eliminar los que ya se han ejecutado»
+  = reiniciar guarda lo jugado como una **ejecución** en vez de borrarlo. Reiniciar mueve
+  participantes y sorteo a `<EVENT_SLUG>--r<n>`, copia la lista permitida y deja el evento vacío (el
+  mismo correo puede volver a jugar). La pestaña Ejecuciones lista (fecha, participantes,
+  terminaron, elegibles, ganadores), descarga Participantes y Ganadores de cada una, **archiva /
+  restaura** y **elimina** (única acción que borra; frase `ELIMINAR <n>`). Un reinicio interrumpido
+  se reanuda en el siguiente. El botón «Borrar participantes y sorteos» desaparece del panel (el
+  endpoint `DELETE /admin/event/participants` sigue en el back). Contrato en
+  `btc-backend/docs/API.md`.
+- Revisión del backend (agente independiente) → corregido: una carrera real entre reinicios
+  simultáneos dejaba una ejecución vacía (índice único parcial `one_pending_run_per_event`, el
+  reinicio revalida en cada vuelta y descarta la ejecución que no movió nada); reanudar un reinicio
+  interrumpido ya no arrastra a la ejecución vieja a quien volvió a jugar (solo se mueve lo anterior
+  a `closedAt`; antes un correo repetido bloqueaba el reinicio con 500); archivar dos veces ya no
+  cambia la fecha; `EVENT_SLUG` no puede acabar en `--r<n>`; CORS no permitía `PATCH` (el navegador
+  bloqueaba archivar; lo cazó el e2e nuevo). **Limitaciones conocidas** (un solo admin, sin
+  consecuencias en el evento): un sorteo lanzado en el mismo instante exacto que un reinicio podría
+  dejar un sorteo vivo con ganadores ya archivados; los números de ejecución se reutilizan si se
+  elimina la última.
+- Revisión del front (agente independiente) → corregido: el giro de la piñata 2D ensanchaba la
+  página hasta +52 px en 320 px (`overflow-x-clip` en `ScreenShell`); tras reiniciar, la tabla de
+  participantes reabierta mostraba a los archivados desde la caché (`resetQueries`); el filtro de
+  Ejecuciones enseñaba filas y botones del otro filtro mientras cargaba (sin `keepPreviousData`);
+  dos activaciones simultáneas de «confirmar» enviaban la acción dos veces (cerrojo en
+  `ConfirmDialog`); el foco se perdía en `body` al cerrar cualquier diálogo (`Modal` cierra en un
+  efecto de layout; lo comprueba el e2e en Chromium). **Sin tocar**: el guardarraíl de encuadre 3D
+  no incluye giro/perspectiva/squash (simulación completa: puntas hasta 0,97 del semiancho con
+  golpes cada 160 ms, 1,02–1,04 con tiempos irregulares; HEAD daba 1,01–1,04 y el canvas tiene máscara
+  de borde, así que no empeora). Tope de papelitos por golpe = tope del nivel bajo de confeti (60):
+  subir `SPARKS_PER_HIT` se truncaría en móviles flojos.
+- Tests: front 679 (≈98,7 % líneas) + e2e nuevo `desktop.runs.spec.ts` (el de móvil ya no lee los
+  golpes); back 274.
+
+Pendiente: deploy conjunto, ronda en iPhone, ver los golpes en un móvil real y confirmar con el
+cliente la interpretación de «ejecutados».
 
 ## Decisiones
 

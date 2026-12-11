@@ -22,6 +22,10 @@ describe('hit sparks', () => {
     expect(ageSparks([at(1, 0.1)], SPARK_SECONDS)).toEqual([])
   })
 
+  it('throws a burst of at least 15 paper bits per hit so it reads as a blow', () => {
+    expect(SPARKS_PER_HIT).toBeGreaterThanOrEqual(15)
+  })
+
   it('fits in the confetti mesh of the cheapest quality', () => {
     const lowest = Math.min(...QUALITY_TIERS.map((tier) => tier.confetti))
 

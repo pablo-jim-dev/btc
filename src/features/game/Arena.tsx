@@ -28,11 +28,6 @@ export const Arena = ({ game }: { game: Game }) => {
   return (
     <ScreenShell eyebrow={LAYOUT[phase].eyebrow}>
       <div className={cn('flex flex-col', !isFinished && 'touch-none select-none')}>
-        {phase === 'playing' && (
-          <p className='mt-3.5 text-center font-condensed text-eyebrow text-gold uppercase'>
-            Golpes a la piñata
-          </p>
-        )}
         <Pinata
           damage={damageFromHits(count)}
           hitSignal={count}
@@ -43,11 +38,11 @@ export const Arena = ({ game }: { game: Game }) => {
           <>
             <Countdown className='mt-6' onComplete={startRound} />
             <p className='mt-10 text-center text-lead text-muted'>
-              Prepárate para golpear la piñata.
+              Prepárate para agitar tu celular.
             </p>
           </>
         )}
-        {phase === 'playing' && <RoundPanel hits={hits} secondsLeft={secondsLeft} />}
+        {phase === 'playing' && <RoundPanel hasHit={hits > 0} secondsLeft={secondsLeft} />}
         {isFinished && (
           <ResultPanel
             score={state.score}

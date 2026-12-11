@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { useAdminStats, useExportParticipants, useResetEvent } from '@/lib/api/hooks/admin'
+import { useAdminStats, useExportParticipants, useRestartEvent } from '@/lib/api/hooks/admin'
 import { Button } from '@/ui/Button'
 import { Card } from '@/ui/Card'
 import { TextField } from '@/ui/TextField'
@@ -8,17 +8,17 @@ import { adminErrorCopy } from './adminErrors'
 import { ConfirmDialog } from './ConfirmDialog'
 import { plural } from './format'
 
-const ResetDialog = ({ eventSlug, onClose }: { eventSlug: string; onClose: () => void }) => {
+const RestartDialog = ({ eventSlug, onClose }: { eventSlug: string; onClose: () => void }) => {
   const [typed, setTyped] = useState('')
-  const reset = useResetEvent()
-  const phrase = `BORRAR ${eventSlug}`
+  const restart = useRestartEvent()
+  const phrase = `REINICIAR ${eventSlug}`
 
   const run = () =>
-    reset.mutate(typed, {
-      onSuccess: ({ deletedParticipants, deletedDraws }) => {
+    restart.mutate(typed, {
+      onSuccess: (archived) => {
         onClose()
         toast.success(
-          `Evento reiniciado: se borraron ${plural(deletedParticipants, 'participante', 'participantes')} y ${plural(deletedDraws, 'sorteo', 'sorteos')}.`,
+          `Evento reiniciado: la ejecución ${archived.number} quedó archivada con ${plural(archived.registered, 'participante', 'participantes')}.`,
         )
       },
     })
@@ -26,15 +26,18 @@ const ResetDialog = ({ eventSlug, onClose }: { eventSlug: string; onClose: () =>
   return (
     <ConfirmDialog
       title='Reiniciar el evento'
-      confirmLabel='Borrar definitivamente'
-      isDanger
-      isPending={reset.isPending}
+      confirmLabel='Reiniciar y archivar'
+      isPending={restart.isPending}
       isConfirmDisabled={typed !== phrase}
-      error={reset.isError ? adminErrorCopy(reset.error) : undefined}
+      error={restart.isError ? adminErrorCopy(restart.error) : undefined}
       onConfirm={run}
       onCancel={onClose}
     >
-      <p>No se puede deshacer. Exporta antes los participantes y los ganadores (pestaña Sorteo).</p>
+      <p>
+        El evento queda vacío para empezar de nuevo, con la misma lista permitida. No se borra nada:
+        lo jugado hasta ahora se guarda como una ejecución que puedes consultar, descargar, archivar
+        o eliminar en la pestaña Ejecuciones.
+      </p>
       <TextField
         label={`Escribe ${phrase} para confirmar`}
         autoComplete='off'
@@ -61,7 +64,7 @@ const BackupButton = () => {
 
 export const EventPanel = () => {
   const { data: stats } = useAdminStats()
-  const [isResetting, setIsResetting] = useState(false)
+  const [isRestarting, setIsRestarting] = useState(false)
 
   return (
     <Card className='flex flex-col items-start gap-3'>
@@ -71,19 +74,20 @@ export const EventPanel = () => {
       </p>
       <BackupButton />
       <p className='text-body'>
-        Borra <strong>participantes y sorteos</strong> del evento
-        {stats ? ` ${stats.eventSlug}` : ''}. Se conservan la lista permitida y los premios.
+        Reiniciar
+        {stats ? ` el evento ${stats.eventSlug}` : ' el evento'} guarda lo jugado como una ejecución
+        y lo deja vacío para volver a jugar. Se conservan la lista permitida y los premios.
       </p>
       <Button
-        variant='danger'
+        variant='secondary'
         isBlock={false}
         disabled={!stats}
-        onClick={() => setIsResetting(true)}
+        onClick={() => setIsRestarting(true)}
       >
-        Borrar participantes y sorteos
+        Reiniciar evento
       </Button>
-      {isResetting && stats && (
-        <ResetDialog eventSlug={stats.eventSlug} onClose={() => setIsResetting(false)} />
+      {isRestarting && stats && (
+        <RestartDialog eventSlug={stats.eventSlug} onClose={() => setIsRestarting(false)} />
       )}
     </Card>
   )

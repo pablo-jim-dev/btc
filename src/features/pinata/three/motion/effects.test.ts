@@ -44,6 +44,10 @@ describe('break effects', () => {
 describe('hit effects', () => {
   const times = Array.from({ length: 30 }, (_, step) => step / 60)
 
+  it('kicks the camera hard enough to read on a phone (at least 0.05 units)', () => {
+    expect(HIT_KICK).toBeGreaterThanOrEqual(0.05)
+  })
+
   it('kicks the camera on a hit, never more than HIT_KICK', () => {
     const kicks = times.map((time) => length(hitKick(1, time)))
 

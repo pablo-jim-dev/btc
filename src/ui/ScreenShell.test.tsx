@@ -17,6 +17,19 @@ describe('ScreenShell', () => {
     expect(screen.getByRole('contentinfo')).toHaveTextContent('BTC / Boots & Country')
   })
 
+  it.each(['mobile', 'desktop'] as const)(
+    'clips horizontal overflow so a rotating piñata cannot widen the page (%s)',
+    (layout) => {
+      const { container } = render(
+        <ScreenShell layout={layout} eyebrow='Juego'>
+          <p>Contenido</p>
+        </ScreenShell>,
+      )
+
+      expect(container.firstElementChild).toHaveClass('overflow-x-clip')
+    },
+  )
+
   it('shows the section in the header and footer on desktop', () => {
     render(
       <ScreenShell layout='desktop' eyebrow='Ganadores' footerNote='Tabla de ganadores'>

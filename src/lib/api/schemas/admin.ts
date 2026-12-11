@@ -78,10 +78,34 @@ export const adminDrawSchema = z.object({
 
 export const adminDrawResponseSchema = z.object({ draw: adminDrawSchema })
 
-export const resetResponseSchema = z.object({
-  eventSlug: z.string(),
+export const runStatusSchema = z.enum(['executed', 'archived'])
+
+/** Lo jugado entre dos reinicios del evento. Los contadores son una foto del momento de cerrarla. */
+export const runSchema = z.object({
+  id: z.string(),
+  number: z.int().positive(),
+  status: runStatusSchema,
+  closedAt: isoDateSchema,
+  archivedAt: isoDateSchema.nullable(),
+  registered: countSchema,
+  finished: countSchema,
+  allowlisted: countSchema,
+  eligible: countSchema,
+  winnersCount: countSchema,
+  drawAt: isoDateSchema.nullable(),
+  /** Lo que hay que escribir para eliminarla: lo decide el servidor. */
+  deletePhrase: z.string().min(1),
+})
+
+export const runResponseSchema = z.object({ run: runSchema })
+export const restartResponseSchema = runResponseSchema
+export const runsPageSchema = pageOf(runSchema)
+
+export const deletedRunSchema = z.object({
+  number: z.int().positive(),
   deletedParticipants: countSchema,
   deletedDraws: countSchema,
+  deletedAllowlist: countSchema,
 })
 
 export type LoginResponse = z.infer<typeof loginResponseSchema>
@@ -94,12 +118,21 @@ export type ParticipantStatus = z.infer<typeof participantStatusSchema>
 export type AdminParticipant = z.infer<typeof adminParticipantSchema>
 export type ParticipantsPage = z.infer<typeof participantsPageSchema>
 export type AdminDraw = z.infer<typeof adminDrawSchema>
-export type ResetResponse = z.infer<typeof resetResponseSchema>
+export type Run = z.infer<typeof runSchema>
+export type RunStatus = z.infer<typeof runStatusSchema>
+export type RunsPage = z.infer<typeof runsPageSchema>
+export type DeletedRun = z.infer<typeof deletedRunSchema>
 
 export interface PageParams {
   page?: number
   pageSize?: number
   q?: string
+}
+
+export interface RunsParams {
+  status?: RunStatus
+  page?: number
+  pageSize?: number
 }
 
 export interface ParticipantsParams extends PageParams {

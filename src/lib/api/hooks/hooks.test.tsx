@@ -152,10 +152,22 @@ describe('admin hooks', () => {
     ['remove', () => admin.useRemoveAllowed(), 'a@b.co', { status: 204, data: '' }],
     ['draw', () => admin.useRunDraw(), { confirm: false }, { status: 201, data: fx.adminDraw }],
     [
-      'reset',
-      () => admin.useResetEvent(),
-      'BORRAR btc-2026',
-      { status: 200, data: fx.resetResponse },
+      'restart',
+      () => admin.useRestartEvent(),
+      'REINICIAR btc-2026',
+      { status: 201, data: fx.restartResponse },
+    ],
+    [
+      'archive',
+      () => admin.useSetRunStatus(),
+      { id: 'run-1', status: 'archived' },
+      { status: 200, data: fx.runResponse },
+    ],
+    [
+      'delete run',
+      () => admin.useDeleteRun(),
+      { id: 'run-1', confirm: 'ELIMINAR 1' },
+      { status: 200, data: fx.deletedRun },
     ],
   ])('invalidates admin queries after %s', async (_label, useHook, variables, response) => {
     respond = () => response
@@ -168,23 +180,58 @@ describe('admin hooks', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.admin.all })
   })
 
-  it('clears the deleted draw from a mounted panel after a reset', async () => {
-    let isReset = false
+  it('clears the draw from a mounted panel after a restart', async () => {
+    let isRestarted = false
     respond = (url) => {
-      if (url === '/admin/event/participants') {
-        isReset = true
-        return { status: 200, data: fx.resetResponse }
+      if (url === '/admin/event/restart') {
+        isRestarted = true
+        return { status: 201, data: fx.restartResponse }
       }
-      return isReset ? apiError(404, 'NO_DRAW') : { status: 200, data: fx.adminDraw }
+      return isRestarted ? apiError(404, 'NO_DRAW') : { status: 200, data: fx.adminDraw }
     }
     adminSession.setToken('jwt')
     const panel = renderHook(() => admin.useAdminDraw(), { wrapper })
-    const reset = renderHook(() => admin.useResetEvent(), { wrapper })
+    const restart = renderHook(() => admin.useRestartEvent(), { wrapper })
     await waitFor(() => expect(panel.result.current.isSuccess).toBe(true))
 
-    await act(() => reset.result.current.mutateAsync('BORRAR btc-2026'))
+    await act(() => restart.result.current.mutateAsync('REINICIAR btc-2026'))
 
     await waitFor(() => expect(panel.result.current.data).toBeUndefined())
+  })
+
+  it('does not show the archived participants when their table is opened again after a restart', async () => {
+    respond = (url) =>
+      url === '/admin/event/restart'
+        ? { status: 201, data: fx.restartResponse }
+        : { status: 200, data: fx.participantsPage }
+    adminSession.setToken('jwt')
+    const params = { page: 1, pageSize: 25, inAllowlist: false }
+    const firstVisit = renderHook(() => admin.useAdminParticipants(params), { wrapper })
+    await waitFor(() => expect(firstVisit.result.current.isSuccess).toBe(true))
+    firstVisit.unmount() // el admin se va a la pestaña Evento
+    const restart = renderHook(() => admin.useRestartEvent(), { wrapper })
+
+    await act(() => restart.result.current.mutateAsync('REINICIAR btc-2026'))
+    const secondVisit = renderHook(() => admin.useAdminParticipants(params), { wrapper })
+
+    // Primer pintado de la vuelta: carga, no la caché de antes del reinicio.
+    expect(secondVisit.result.current.data).toBeUndefined()
+  })
+
+  it('refreshes the run list after a restart', async () => {
+    respond = (url) =>
+      url === '/admin/event/restart'
+        ? { status: 201, data: fx.restartResponse }
+        : { status: 200, data: fx.runsPage }
+    adminSession.setToken('jwt')
+    const list = renderHook(() => admin.useRuns({ status: 'executed' }), { wrapper })
+    const restart = renderHook(() => admin.useRestartEvent(), { wrapper })
+    await waitFor(() => expect(list.result.current.isSuccess).toBe(true))
+    const before = list.result.current.dataUpdatedAt
+
+    await act(() => restart.result.current.mutateAsync('REINICIAR btc-2026'))
+
+    await waitFor(() => expect(list.result.current.dataUpdatedAt).toBeGreaterThan(before))
   })
 
   it('keeps the cache after a dry run import', async () => {

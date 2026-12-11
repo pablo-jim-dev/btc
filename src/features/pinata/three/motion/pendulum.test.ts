@@ -119,6 +119,40 @@ describe('pendulum', () => {
   })
 })
 
+/** Mayor desviación (en valor absoluto) de un eje durante `seconds`, avanzando a 60 fps. */
+const peakOf = (start: Pendulum, seconds: number, pick: (state: Pendulum) => number): number =>
+  Array.from({ length: Math.round(seconds * 60) }).reduce<{ state: Pendulum; max: number }>(
+    ({ state, max }) => {
+      const next = stepPendulum(state, 1 / 60)
+      return { state: next, max: Math.max(max, Math.abs(pick(next))) }
+    },
+    { state: start, max: 0 },
+  ).max
+
+// Cliente: los golpes tienen que ser más agresivos, con más movimiento en cada uno.
+describe('an aggressive hit', () => {
+  const hits = Array.from({ length: 12 }, (_, hit) => hitPendulum(PENDULUM_AT_REST, hit))
+
+  it('whips the star around its center by at least 14° on every hit', () => {
+    hits.forEach((hit) => expect(peakOf(hit, 0.3, (state) => state.roll)).toBeGreaterThan(0.26))
+  })
+
+  it('squashes the star by at least a fifth of its height on every hit', () => {
+    hits.forEach((hit) => expect(peakOf(hit, 0.2, (state) => state.squash)).toBeGreaterThan(0.2))
+  })
+
+  it('turns the star at least 28° around its cord on every hit', () => {
+    hits.forEach((hit) => expect(peakOf(hit, 1, (state) => state.twist)).toBeGreaterThan(0.5))
+  })
+
+  it('hits even harder when several arrive together', () => {
+    const single = peakOf(hitPendulum(PENDULUM_AT_REST, 3, 1), 0.3, (state) => state.squash)
+    const batch = peakOf(hitPendulum(PENDULUM_AT_REST, 3, 1.6), 0.3, (state) => state.squash)
+
+    expect(batch).toBeGreaterThan(single)
+  })
+})
+
 describe('idleSway', () => {
   it('moves gently and keeps moving', () => {
     const samples = Array.from({ length: 50 }, (_, step) => idleSway(step * 0.2))

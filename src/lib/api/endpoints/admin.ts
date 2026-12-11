@@ -10,7 +10,10 @@ import {
   importReportSchema,
   loginResponseSchema,
   participantsPageSchema,
-  resetResponseSchema,
+  deletedRunSchema,
+  restartResponseSchema,
+  runResponseSchema,
+  runsPageSchema,
   type AdminDraw,
   type AdminStats,
   type AllowedEmail,
@@ -21,7 +24,11 @@ import {
   type PageParams,
   type ParticipantsPage,
   type ParticipantsParams,
-  type ResetResponse,
+  type DeletedRun,
+  type Run,
+  type RunsPage,
+  type RunsParams,
+  type RunStatus,
 } from '../schemas/admin'
 
 /** Sin cliente admin: la contraseña viaja solo aquí y un 401 no afecta a ninguna sesión. */
@@ -107,9 +114,48 @@ export const exportDraw = (): Promise<DownloadedFile> =>
 export const exportParticipants = (): Promise<DownloadedFile> =>
   fetchDownload(adminHttp, '/admin/participants/export.xlsx', 'participantes.xlsx')
 
-export const resetEvent = (confirm: string): Promise<ResetResponse> =>
-  request(adminHttp, resetResponseSchema, {
-    method: 'delete',
-    url: '/admin/event/participants',
+/**
+ * Reinicia el evento: lo jugado hasta ahora pasa a una ejecución archivada (nada se borra) y el
+ * evento queda vacío para empezar de nuevo.
+ */
+export const restartEvent = async (confirm: string): Promise<Run> => {
+  const { run } = await request(adminHttp, restartResponseSchema, {
+    method: 'post',
+    url: '/admin/event/restart',
     data: { confirm },
   })
+  return run
+}
+
+export const listRuns = (params: RunsParams, signal?: AbortSignal): Promise<RunsPage> =>
+  request(adminHttp, runsPageSchema, {
+    method: 'get',
+    url: '/admin/event/runs',
+    params,
+    signal,
+  })
+
+const runUrl = (id: string): string => `/admin/event/runs/${encodeURIComponent(id)}`
+
+export const setRunStatus = async (input: { id: string; status: RunStatus }): Promise<Run> => {
+  const { run } = await request(adminHttp, runResponseSchema, {
+    method: 'patch',
+    url: runUrl(input.id),
+    data: { status: input.status },
+  })
+  return run
+}
+
+/** Elimina para siempre una ejecución con sus participantes y su sorteo. */
+export const deleteRun = (input: { id: string; confirm: string }): Promise<DeletedRun> =>
+  request(adminHttp, deletedRunSchema, {
+    method: 'delete',
+    url: runUrl(input.id),
+    data: { confirm: input.confirm },
+  })
+
+export const exportRunParticipants = (id: string): Promise<DownloadedFile> =>
+  fetchDownload(adminHttp, `${runUrl(id)}/participants.xlsx`, 'participantes.xlsx')
+
+export const exportRunWinners = (id: string): Promise<DownloadedFile> =>
+  fetchDownload(adminHttp, `${runUrl(id)}/winners.xlsx`, 'ganadores.xlsx')

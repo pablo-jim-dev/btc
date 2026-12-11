@@ -8,7 +8,8 @@ de Render ya hecho (HTTPS, cabeceras y CSP reales) y apuntar los resultados en l
 - Usar correos de prueba que **no** estén en la lista real: `qa.ios.1@example.com`,
   `qa.android.1@example.com`… (cada correo juega una vez: usar uno nuevo por ronda).
 - Al terminar todas las pruebas: `/admin` → Evento → **Exportar participantes** (por si acaso) →
-  **Reset**. Hacerlo antes del 14; el reset no toca la lista ni los premios.
+  **Reiniciar evento** y, en **Ejecuciones**, **Eliminar** las de prueba. Hacerlo antes del 14;
+  reiniciar no toca la lista ni los premios.
 - Inspección remota (para ver la consola y `sessionStorage` en el móvil):
   - **iPhone**: Ajustes → Safari → Avanzado → Inspector web ✓. Conectar por cable al Mac →
     Safari (Mac) → menú Desarrollo → el iPhone → la pestaña.

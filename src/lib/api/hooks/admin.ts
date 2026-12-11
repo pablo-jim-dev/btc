@@ -3,7 +3,7 @@ import { useCallback, useSyncExternalStore } from 'react'
 import { adminSession } from '../adminSession'
 import { saveFile } from '../download'
 import * as api from '../endpoints/admin'
-import type { PageParams, ParticipantsParams } from '../schemas/admin'
+import type { PageParams, ParticipantsParams, RunsParams } from '../schemas/admin'
 import { queryKeys } from './queryKeys'
 
 /** Token actual; cambia al entrar, salir o cuando el servidor lo rechaza. */
@@ -62,6 +62,17 @@ export const useAdminParticipants = (params: ParticipantsParams) => {
   })
 }
 
+/** Sin `keepPreviousData`: al cambiar de filtro no se ven las filas (ni los botones) del otro. */
+export const useRuns = (params: RunsParams) => {
+  const token = useAdminToken()
+  return useQuery({
+    queryKey: queryKeys.admin.runs(params),
+    queryFn: ({ signal }) => api.listRuns(params, signal),
+    networkMode: NETWORK_MODE,
+    enabled: token !== null,
+  })
+}
+
 export const useAdminDraw = () => {
   const token = useAdminToken()
   return useQuery({
@@ -111,18 +122,34 @@ export const useImportAllowlist = () => {
 
 export const useRunDraw = () => useAdminMutation(api.runDraw)
 
-export const useResetEvent = () => {
+export const useRestartEvent = () => {
   const client = useQueryClient()
   const refresh = useRefresh()
   return useMutation({
-    mutationFn: api.resetEvent,
+    mutationFn: api.restartEvent,
     onSuccess: () => {
-      // El sorteo ya no existe. `removeQueries` no avisa a las vistas montadas; `resetQueries` sí.
-      return Promise.all([client.resetQueries({ queryKey: queryKeys.admin.draw }), refresh()])
+      // Sorteo y participantes ya no son los del evento: se vacían (con `invalidate` la tabla
+      // seguiría mostrando a los archivados hasta que llegue la respuesta). `removeQueries` no
+      // avisa a las vistas montadas; `resetQueries` sí.
+      return Promise.all([
+        client.resetQueries({ queryKey: queryKeys.admin.draw }),
+        client.resetQueries({ queryKey: queryKeys.admin.participantsAll }),
+        refresh(),
+      ])
     },
     onError: () => void refresh(),
   })
 }
+
+export const useSetRunStatus = () => useAdminMutation(api.setRunStatus)
+
+export const useDeleteRun = () => useAdminMutation(api.deleteRun)
+
+export const useExportRunParticipants = () =>
+  useMutation({ mutationFn: (id: string) => api.exportRunParticipants(id).then(saveFile) })
+
+export const useExportRunWinners = () =>
+  useMutation({ mutationFn: (id: string) => api.exportRunWinners(id).then(saveFile) })
 
 export const useDownloadTemplate = () =>
   useMutation({ mutationFn: () => api.downloadTemplate().then(saveFile) })

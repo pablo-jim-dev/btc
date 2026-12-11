@@ -36,7 +36,7 @@ const smoothstep = (from: number, to: number, value: number): number => {
 export const framingAt = (time: number): number => smoothstep(FRAMING_START, FRAMING_END, time)
 
 /** Tirón máximo de cámara (unidades) en un golpe: corto y seco. */
-export const HIT_KICK = 0.035
+export const HIT_KICK = 0.05
 /** Fracción del destello de la rotura que se ve en cada golpe. */
 export const HIT_LIGHT_SHARE = 0.3
 

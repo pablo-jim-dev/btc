@@ -8,7 +8,10 @@ import {
   importReportSchema,
   loginResponseSchema,
   participantsPageSchema,
-  resetResponseSchema,
+  deletedRunSchema,
+  restartResponseSchema,
+  runResponseSchema,
+  runsPageSchema,
 } from './admin'
 import { latestDrawResponseSchema, publicStatsSchema } from './draw'
 import { finishResponseSchema, startResponseSchema } from './participants'
@@ -26,9 +29,34 @@ describe('response schemas accept the documented payloads', () => {
     ['import report', importReportSchema, fx.importReport],
     ['participants page', participantsPageSchema, fx.participantsPage],
     ['admin draw', adminDrawResponseSchema, fx.adminDraw],
-    ['reset', resetResponseSchema, fx.resetResponse],
+    ['restart', restartResponseSchema, fx.restartResponse],
+    ['run update', runResponseSchema, fx.runResponse],
+    ['runs page', runsPageSchema, fx.runsPage],
+    ['deleted run', deletedRunSchema, fx.deletedRun],
   ])('%s', (_label, schema, payload) => {
     expect(schema.parse(payload)).toEqual(payload)
+  })
+})
+
+describe('run schemas', () => {
+  it('accept an archived run', () => {
+    expect(
+      runsPageSchema.parse({ ...fx.runsPage, items: [fx.archivedRun] }).items[0],
+    ).toMatchObject({
+      status: 'archived',
+      archivedAt: expect.any(String),
+    })
+  })
+
+  it('accept a run without a draw', () => {
+    const run = { ...fx.run, winnersCount: 0, drawAt: null }
+
+    expect(runResponseSchema.parse({ run }).run.drawAt).toBeNull()
+  })
+
+  it('reject a run that is still archiving or has an unknown status', () => {
+    expect(() => runResponseSchema.parse({ run: { ...fx.run, status: 'archiving' } })).toThrow()
+    expect(() => runResponseSchema.parse({ run: { ...fx.run, status: 'borrada' } })).toThrow()
   })
 })
 

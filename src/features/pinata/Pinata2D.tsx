@@ -9,16 +9,16 @@ import { prefersReducedMotion } from './usePrefersReducedMotion'
 const hitKeyframes = (side: -1 | 1): Keyframe[] => [
   { transform: 'translateX(0) rotate(0deg) scale(1)', filter: 'brightness(1)' },
   {
-    transform: `translateX(${side * 9}%) rotate(${side * 14}deg) scale(0.86, 1.08)`,
-    filter: 'brightness(1.45)',
+    transform: `translateX(${side * 16}%) rotate(${side * 24}deg) scale(0.8, 1.14)`,
+    filter: 'brightness(1.6)',
     offset: 0.18,
   },
   {
-    transform: `translateX(${-side * 5}%) rotate(${-side * 8}deg) scale(1.06, 0.95)`,
+    transform: `translateX(${-side * 9}%) rotate(${-side * 14}deg) scale(1.08, 0.93)`,
     filter: 'brightness(1.1)',
     offset: 0.48,
   },
-  { transform: `translateX(${side * 2}%) rotate(${side * 3}deg) scale(1)`, offset: 0.75 },
+  { transform: `translateX(${side * 4}%) rotate(${side * 6}deg) scale(1)`, offset: 0.75 },
   { transform: 'translateX(0) rotate(0deg) scale(1)', filter: 'brightness(1)' },
 ]
 const HIT_DURATION_MS = 320
