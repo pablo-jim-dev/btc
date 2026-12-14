@@ -14,7 +14,7 @@ const summary = ({ dryRun, mode, inserted, alreadyPresent, removed }: ImportRepo
     : []),
 ]
 
-const Rows = ({ title, rows }: { title: string; rows: string[] }) => {
+export const ReportRows = ({ title, rows }: { title: string; rows: string[] }) => {
   if (rows.length === 0) return null
   const hidden = rows.length - MAX_LISTED
 
@@ -45,11 +45,11 @@ export const ImportReportView = ({ report }: { report: ImportReport }) => (
         ))}
       </ul>
     </div>
-    <Rows
+    <ReportRows
       title='Correos inválidos (no se importan)'
       rows={report.invalid.map(({ row, value }) => `Fila ${row}: «${value}»`)}
     />
-    <Rows
+    <ReportRows
       title='Repetidos en el archivo (cuentan una vez)'
       rows={report.duplicates.map(
         ({ row, email, firstRow }) => `Fila ${row}: ${email} (igual que la fila ${firstRow})`,

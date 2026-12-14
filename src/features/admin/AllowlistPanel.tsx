@@ -4,6 +4,7 @@ import { useAllowlist, useDownloadTemplate, useRemoveAllowed } from '@/lib/api/h
 import type { AllowedEmail } from '@/lib/api/schemas/admin'
 import { Button } from '@/ui/Button'
 import { AddAllowedForm } from './AddAllowedForm'
+import { ALLOWLIST_IMPORT } from './allowlistImport'
 import { adminErrorCopy } from './adminErrors'
 import { ConfirmDialog } from './ConfirmDialog'
 import { DataTable, type Column } from './DataTable'
@@ -66,7 +67,9 @@ const ListActions = () => {
       <Button variant='secondary' isBlock={false} disabled={template.isPending} onClick={download}>
         Descargar plantilla XLSX
       </Button>
-      {isImporting && <ImportDialog onClose={() => setIsImporting(false)} />}
+      {isImporting && (
+        <ImportDialog kind={ALLOWLIST_IMPORT} onClose={() => setIsImporting(false)} />
+      )}
     </div>
   )
 }

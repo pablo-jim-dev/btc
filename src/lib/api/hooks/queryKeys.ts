@@ -8,6 +8,7 @@ export const queryKeys = {
     stats: ['admin', 'stats'] as const,
     draw: ['admin', 'draw'] as const,
     allowlist: (params: PageParams) => ['admin', 'allowlist', params] as const,
+    prizes: (params: PageParams) => ['admin', 'prizes', params] as const,
     participantsAll: ['admin', 'participants'] as const,
     participants: (params: ParticipantsParams) => ['admin', 'participants', params] as const,
     runs: (params: RunsParams) => ['admin', 'runs', params] as const,

@@ -25,6 +25,9 @@ const COPY: Readonly<Record<string, string>> = {
   INVALID_IMPORT_FILE:
     'No se pudo leer el archivo. Revisa que tenga una columna de correos, no esté vacío y no pase de 10 000 filas.',
   EMPTY_IMPORT: 'El archivo no tiene correos válidos: la lista no se reemplaza.',
+  PRIZE_NOT_FOUND: 'Ese premio ya no está en la lista.',
+  REPLACE_WITH_ERRORS: 'Corrige las filas con errores antes de reemplazar la lista.',
+  RANK_REQUIRED: 'Sin columna «rank» solo se puede reemplazar la lista completa.',
   NO_DRAW: 'El sorteo aún no se realiza.',
   NO_PRIZES: 'No hay premios activos.',
   NO_ELIGIBLE: 'Nadie es elegible todavía: tienen que jugar y estar en la lista.',

@@ -3,6 +3,7 @@ import { AllowlistPanel } from './AllowlistPanel'
 import { DrawPanel } from './DrawPanel'
 import { EventPanel } from './EventPanel'
 import { NotInListPanel } from './NotInListPanel'
+import { PrizesPanel } from './PrizesPanel'
 import { RunsPanel } from './RunsPanel'
 import { StatsSummary } from './StatsSummary'
 import { Tabs } from './Tabs'
@@ -10,6 +11,7 @@ import { Tabs } from './Tabs'
 const TABS = [
   { id: 'allowlist', label: 'Lista permitida', Panel: AllowlistPanel },
   { id: 'outside', label: 'Jugaron pero no están en la lista', Panel: NotInListPanel },
+  { id: 'prizes', label: 'Premios', Panel: PrizesPanel },
   { id: 'draw', label: 'Sorteo', Panel: DrawPanel },
   { id: 'runs', label: 'Ejecuciones', Panel: RunsPanel },
   { id: 'event', label: 'Evento', Panel: EventPanel },

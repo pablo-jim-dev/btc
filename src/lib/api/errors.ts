@@ -32,6 +32,9 @@ export type ServerErrorCode =
   | 'NO_ELIGIBLE'
   | 'DRAW_CONFLICT'
   | 'INVALID_CONFIRMATION'
+  | 'PRIZE_NOT_FOUND'
+  | 'RANK_REQUIRED'
+  | 'REPLACE_WITH_ERRORS'
 
 /** Códigos que genera el cliente cuando no hay un error de la API que mostrar. */
 export type ClientErrorCode =

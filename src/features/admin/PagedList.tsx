@@ -20,6 +20,7 @@ interface PagedListProps<T> {
   paging: ReturnType<typeof usePagedSearch>
   noun: { one: string; many: string }
   emptyCopy: string
+  searchLabel?: string
   children: (items: T[]) => ReactNode
 }
 
@@ -53,7 +54,14 @@ const Pager = ({
 )
 
 /** Buscador + resultados + paginación de un listado del admin. */
-export const PagedList = <T,>({ list, paging, noun, emptyCopy, children }: PagedListProps<T>) => {
+export const PagedList = <T,>({
+  list,
+  paging,
+  noun,
+  emptyCopy,
+  searchLabel = 'Buscar por correo o nombre',
+  children,
+}: PagedListProps<T>) => {
   const { data, error, isError, refetch } = list
   const { search, setSearch, setPage, params } = paging
   const pages = data ? pageCount(data.total, data.pageSize) : 1
@@ -61,7 +69,7 @@ export const PagedList = <T,>({ list, paging, noun, emptyCopy, children }: Paged
   return (
     <>
       <TextField
-        label='Buscar por correo o nombre'
+        label={searchLabel}
         type='search'
         maxLength={MAX_SEARCH_LENGTH}
         value={search}

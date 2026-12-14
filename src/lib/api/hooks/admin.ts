@@ -3,7 +3,7 @@ import { useCallback, useSyncExternalStore } from 'react'
 import { adminSession } from '../adminSession'
 import { saveFile } from '../download'
 import * as api from '../endpoints/admin'
-import type { PageParams, ParticipantsParams, RunsParams } from '../schemas/admin'
+import type { ImportInput, PageParams, ParticipantsParams, RunsParams } from '../schemas/admin'
 import { queryKeys } from './queryKeys'
 
 /** Token actual; cambia al entrar, salir o cuando el servidor lo rechaza. */
@@ -13,7 +13,7 @@ export const useAdminToken = (): string | null =>
 /** La gente juega mientras el panel está abierto. */
 export const ADMIN_STATS_POLL_MS = 10_000
 /** Sin red debe fallar (y avisar en pantalla), no quedarse en pausa. */
-const NETWORK_MODE = 'always' as const
+export const NETWORK_MODE = 'always' as const
 
 export const useAdminLogin = () =>
   useMutation({
@@ -100,7 +100,9 @@ const useRefresh = () => {
  * Si la petición falla también se refresca: pudo llegar al servidor (red cortada) o los datos ya
  * eran otros (409/404). Sin esperar, para no retrasar el mensaje de error.
  */
-const useAdminMutation = <TInput, TOutput>(mutationFn: (input: TInput) => Promise<TOutput>) => {
+export const useAdminMutation = <TInput, TOutput>(
+  mutationFn: (input: TInput) => Promise<TOutput>,
+) => {
   const refresh = useRefresh()
   return useMutation({ mutationFn, onSuccess: refresh, onError: () => void refresh() })
 }
@@ -109,16 +111,21 @@ export const useAddAllowed = () => useAdminMutation(api.addAllowed)
 
 export const useRemoveAllowed = () => useAdminMutation(api.removeAllowed)
 
-export const useImportAllowlist = () => {
+/** El preview (`dryRun`) no escribe: solo la importación real refresca. */
+export const useImportMutation = <TReport extends { dryRun: boolean }>(
+  mutationFn: (input: ImportInput) => Promise<TReport>,
+) => {
   const refresh = useRefresh()
   return useMutation({
-    mutationFn: api.importAllowlist,
+    mutationFn,
     onSuccess: (report) => (report.dryRun ? undefined : refresh()),
     onError: (_error, { dryRun }) => {
       if (!dryRun) void refresh()
     },
   })
 }
+
+export const useImportAllowlist = () => useImportMutation(api.importAllowlist)
 
 export const useRunDraw = () => useAdminMutation(api.runDraw)
 

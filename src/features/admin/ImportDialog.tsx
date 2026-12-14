@@ -1,21 +1,36 @@
+import type { ReactNode } from 'react'
 import { Button } from '@/ui/Button'
 import { ErrorText } from '@/ui/ErrorText'
 import { Modal } from '@/ui/Modal'
-import type { ImportMode, ImportReport } from '@/lib/api/schemas/admin'
+import type { ImportMode } from '@/lib/api/schemas/admin'
 import { adminErrorCopy } from './adminErrors'
 import { plural } from './format'
 import { IMPORT_ACCEPT } from './importFile'
-import { ImportReportView } from './ImportReportView'
-import { useImportFlow } from './useImportFlow'
+import { useImportFlow, type ImportMutation } from './useImportFlow'
 
-const MODES: ReadonlyArray<{ value: ImportMode; label: string }> = [
-  { value: 'merge', label: 'Añadir a la lista (merge)' },
-  { value: 'replace', label: 'Reemplazar la lista (replace)' },
-]
+/** Lo que cambia entre importar correos y importar premios. */
+export interface ImportKind<TReport> {
+  title: string
+  modeLabels: Readonly<Record<ImportMode, string>>
+  noun: { one: string; many: string }
+  replaceAction: string
+  useImport: () => ImportMutation<TReport>
+  renderReport: (report: TReport) => ReactNode
+  errorCopy?: Readonly<Record<string, string>>
+  /** Motivo para no dejar importar este preview en ese modo. */
+  blockReason?: (mode: ImportMode, report: TReport) => string | undefined
+}
 
-type Flow = ReturnType<typeof useImportFlow>
+const MODES: readonly ImportMode[] = ['merge', 'replace']
 
-const ImportForm = ({ flow }: { flow: Flow }) => (
+type Flow<TReport> = ReturnType<typeof useImportFlow<TReport>>
+
+interface PartProps<TReport> {
+  kind: ImportKind<TReport>
+  flow: Flow<TReport>
+}
+
+const ImportForm = <TReport,>({ kind, flow }: PartProps<TReport>) => (
   <>
     <label className='flex flex-col gap-1 text-label'>
       Archivo CSV o XLSX
@@ -35,7 +50,7 @@ const ImportForm = ({ flow }: { flow: Flow }) => (
     )}
     <fieldset disabled={flow.apply.isPending} className='flex flex-col'>
       <legend className='text-label'>Modo</legend>
-      {MODES.map(({ value, label }) => (
+      {MODES.map((value) => (
         <label key={value} className='flex min-h-11 items-center gap-2 text-input'>
           <input
             type='radio'
@@ -44,57 +59,73 @@ const ImportForm = ({ flow }: { flow: Flow }) => (
             onChange={() => flow.chooseMode(value)}
             className='accent-gold'
           />
-          {label}
+          {kind.modeLabels[value]}
         </label>
       ))}
     </fieldset>
   </>
 )
 
-const confirmLabel = (mode: ImportMode, report: ImportReport | undefined): string => {
-  if (mode === 'replace') return 'Reemplazar la lista'
-  return report ? `Importar ${plural(report.validCount, 'correo', 'correos')}` : 'Importar'
+const confirmLabel = <TReport extends { validCount: number }>(
+  kind: ImportKind<TReport>,
+  mode: ImportMode,
+  report: TReport | undefined,
+): string => {
+  if (mode === 'replace') return kind.replaceAction
+  return report
+    ? `Importar ${plural(report.validCount, kind.noun.one, kind.noun.many)}`
+    : 'Importar'
 }
 
-const Preview = ({ flow }: { flow: Flow }) => {
+const Preview = <TReport,>({ kind, flow }: PartProps<TReport>) => {
   const { preview, apply, fileError } = flow
   const error = apply.error ?? preview.error
 
   return (
     <>
       {fileError && <ErrorText>{fileError}</ErrorText>}
-      {error && <ErrorText>{adminErrorCopy(error)}</ErrorText>}
+      {error && <ErrorText>{adminErrorCopy(error, kind.errorCopy)}</ErrorText>}
       {preview.isPending && (
         <p role='status' className='text-input text-muted'>
           Revisando el archivo…
         </p>
       )}
-      {preview.data && <ImportReportView report={preview.data} />}
+      {preview.data && kind.renderReport(preview.data)}
     </>
   )
 }
 
-export const ImportDialog = ({ onClose }: { onClose: () => void }) => {
-  const flow = useImportFlow()
+interface ImportDialogProps<TReport> {
+  kind: ImportKind<TReport>
+  onClose: () => void
+}
+
+export const ImportDialog = <TReport extends { validCount: number }>({
+  kind,
+  onClose,
+}: ImportDialogProps<TReport>) => {
+  const flow = useImportFlow(kind.useImport)
   const { mode, preview, apply } = flow
   if (apply.data) {
     return (
       <Modal key='done' title='Importación completada' onClose={onClose}>
         <div className='mt-3 flex flex-col gap-4'>
-          <ImportReportView report={apply.data} />
+          {kind.renderReport(apply.data)}
           <Button onClick={onClose}>Cerrar</Button>
         </div>
       </Modal>
     )
   }
 
-  const isReady = (preview.data?.validCount ?? 0) > 0
+  const blocked = preview.data && kind.blockReason?.(mode, preview.data)
+  const isReady = (preview.data?.validCount ?? 0) > 0 && !blocked
 
   return (
-    <Modal key='form' title='Importar lista' onClose={onClose} isBusy={apply.isPending}>
+    <Modal key='form' title={kind.title} onClose={onClose} isBusy={apply.isPending}>
       <div className='mt-3 flex flex-col gap-4'>
-        <ImportForm flow={flow} />
-        <Preview flow={flow} />
+        <ImportForm kind={kind} flow={flow} />
+        <Preview kind={kind} flow={flow} />
+        {blocked && <ErrorText>{blocked}</ErrorText>}
         <div className='flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'>
           <Button variant='secondary' isBlock={false} disabled={apply.isPending} onClick={onClose}>
             Cancelar
@@ -105,7 +136,7 @@ export const ImportDialog = ({ onClose }: { onClose: () => void }) => {
             disabled={!isReady || apply.isPending}
             onClick={flow.confirm}
           >
-            {confirmLabel(mode, preview.data)}
+            {confirmLabel(kind, mode, preview.data)}
           </Button>
         </div>
       </div>

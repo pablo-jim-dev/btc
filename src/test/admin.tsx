@@ -24,6 +24,7 @@ export const apiError = (status: number, code: string, details?: unknown): MockR
 const defaults: Record<string, Route> = {
   'get /admin/stats': () => ok(fx.adminStats),
   'get /admin/allowlist': () => ok(fx.allowlistPage),
+  'get /admin/prizes': () => ok(fx.prizesPage),
   'get /admin/participants': () => ok(fx.participantsPage),
   'get /admin/draw': () => apiError(404, 'NO_DRAW'),
 }

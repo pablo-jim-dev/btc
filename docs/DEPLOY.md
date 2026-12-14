@@ -56,7 +56,7 @@ de Render; el repo está en `~/project/src` y `tsx` viene de las devDependencies
 
 ```bash
 npx tsx src/scripts/check-indexes.ts   # solo lectura: "Índices OK", legacyToDrop vacío
-npx tsx src/scripts/seed-prizes.ts     # upsert por rank en EVENT_SLUG (confirmar vigencias antes)
+npx tsx src/scripts/seed-prizes.ts     # upsert por rank (solo la 1.ª vez: pisa lo importado en /admin → Premios)
 ```
 
 Los índices se crean solos al arrancar (`migrate()`); `check-indexes` confirma que coinciden con

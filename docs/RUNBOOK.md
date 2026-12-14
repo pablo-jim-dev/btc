@@ -49,6 +49,17 @@ bloquean la IP 15 min.
 - El juego es libre: los móviles juegan aunque la pantalla esté en 01 o 05. "Terminar ronda" solo
   cambia la pantalla; no cierra registros.
 
+## Premios (operador, en `/admin` → Premios) — antes de sortear
+
+1. Revisar la lista: las vigencias pasadas salen marcadas como **Vencida**.
+2. Para corregir en bloque: **Descargar premios (XLSX)** → editar en Excel → **Importar CSV/XLSX** →
+   revisar la vista previa → importar. "Añadir y actualizar" cambia por número de premio;
+   "Reemplazar" deja exactamente el archivo (mirar cuántos dice que elimina).
+3. **Quitar** saca un premio: habrá menos ganadores (N = min(premios, elegibles)).
+4. El sorteo copia los datos del premio: si se cambian **después** de sortear, hay que volver a sortear
+   (cambian los ganadores).
+5. No volver a correr `seed-prizes`: pisaría lo importado.
+
 ## Cómo sortear (operador, en `/admin`)
 
 1. Pestaña **Sorteo**. Revisar "elegibles" (= terminaron ∩ lista). Si alguien jugó con otro correo:

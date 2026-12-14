@@ -17,6 +17,7 @@
 | 1.6     | Front: panel admin                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.6"                                    |
 | 1.7     | QA, rendimiento, deploy y runbook | ✅ código (2026-12-10) | Ver "Notas de 1.7": desplegado, faltan pruebas reales |
 | 1.8     | Ajustes del cliente               | ✅ hecho (2026-12-11)  | Ver "Notas de 1.8": desplegado; falta anotar iPhone   |
+| 1.9     | Premios en el panel (import)      | ✅ código (2026-12-14) | Ver "Notas de 1.9": falta push+deploy                 |
 | 2.1–2.6 | Fase 2 (post-evento)              | ⬜ pendiente           |                                                       |
 
 ### Pendientes operativos (fuera del código)
@@ -464,6 +465,19 @@ Hecho (código; front `d0693f4` y back `cca61c4` en `release/2026`, commiteados,
 
 Pendiente: deploy conjunto, ronda en iPhone, ver los golpes en un móvil real y confirmar con el
 cliente la interpretación de «ejecutados».
+
+### Notas de 1.9 — premios en el panel (2026-12-14)
+
+Pedido el día del evento: el panel no mostraba los premios. Adelanta la parte de importación de 2.5
+(siguen siendo globales, sin alta manual de un premio suelto).
+
+- Pestaña **Premios**: tabla con búsqueda y vigencias vencidas marcadas, quitar, importar CSV/XLSX con
+  vista previa (añadir/actualizar por número o reemplazar) y descargar los premios en el mismo formato.
+- Back: `GET/DELETE /admin/prizes`, `POST /admin/prizes/import`, `GET /admin/prizes/export.xlsx`
+  (`docs/API.md`). La lectura de CSV/XLSX pasa a `lib/importSheet` (compartida con la lista) y
+  ahora acepta CSV en Windows-1252.
+- Necesita deploy de back y front a la vez. Sin migración: usa la colección `prizes` existente.
+- Dato a revisar con la organización: el premio 10 dice "2 noches" pero tiene `noches: 0`.
 
 ## Decisiones
 

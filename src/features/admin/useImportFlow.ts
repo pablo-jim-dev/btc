@@ -1,14 +1,16 @@
+import type { UseMutationResult } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useImportAllowlist } from '@/lib/api/hooks/admin'
-import type { ImportMode } from '@/lib/api/schemas/admin'
+import type { ImportInput, ImportMode } from '@/lib/api/schemas/admin'
 import { importFileError } from './importFile'
 
+export type ImportMutation<TReport> = UseMutationResult<TReport, Error, ImportInput>
+
 /** Elegir archivo/modo → preview (dryRun) → importar lo mismo que se previsualizó. */
-export const useImportFlow = () => {
+export const useImportFlow = <TReport>(useImport: () => ImportMutation<TReport>) => {
   const [file, setFile] = useState<File | null>(null)
   const [mode, setMode] = useState<ImportMode>('merge')
-  const preview = useImportAllowlist()
-  const apply = useImportAllowlist()
+  const preview = useImport()
+  const apply = useImport()
   const fileError = file ? importFileError(file) : null
 
   const refreshPreview = (nextFile: File | null, nextMode: ImportMode) => {

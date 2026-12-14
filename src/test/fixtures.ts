@@ -129,3 +129,41 @@ export const deletedRun = {
   deletedDraws: 1,
   deletedAllowlist: 60,
 }
+
+const emptyPrize = { clasificacion: null, estatus: null, noches: 2 }
+
+export const prizesPage = {
+  items: [
+    {
+      ...emptyPrize,
+      rank: 1,
+      cadena: 'Aimbridge',
+      hotel: 'Albor San Miguel',
+      descripcion: '2 noches',
+      vigencia: '2020-01-01',
+    },
+    {
+      ...emptyPrize,
+      rank: 2,
+      cadena: null,
+      hotel: 'Barceló Riviera',
+      descripcion: null,
+      vigencia: 'Enero a Diciembre 2099',
+    },
+  ],
+  page: 1,
+  pageSize: 25,
+  total: 2,
+}
+
+export const prizeImportReport = {
+  mode: 'merge',
+  dryRun: true,
+  totalRows: 5,
+  validCount: 3,
+  inserted: 2,
+  updated: 1,
+  removed: 0,
+  invalid: [{ row: 4, value: 'x', reason: 'INVALID_RANK' }],
+  duplicates: [{ row: 5, rank: 1, firstRow: 2 }],
+}
