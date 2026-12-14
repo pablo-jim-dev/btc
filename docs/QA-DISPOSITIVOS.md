@@ -40,7 +40,9 @@ de Render ya hecho (HTTPS, cabeceras y CSP reales) y apuntar los resultados en l
    - iOS: sale el aviso del sistema → **Permitir**. Probar también **No permitir** en otro
      correo: debe salir "Sin acceso al movimiento" con Reintentar (y el texto de cerrar Safari).
    - Android: no hay aviso; empieza la cuenta 3-2-1.
-4. **Ronda (40 s)**: agitar. El contador de golpes sube y la piñata reacciona. Con el bloqueo
+4. **Ronda (40 s)**: agitar. El panel pide «¡Agita tu celular para romper la piñata!» y, al primer
+   golpe, cambia a «¡Sigue agitando!»; la piñata reacciona con golpes fuertes sin salirse del
+   encuadre. **No** debe verse ninguna cifra de golpes (orden del cliente). Con el bloqueo
    automático en **30 s** (Ajustes → Pantalla → Bloqueo automático), la pantalla **no** debe
    apagarse durante la ronda (Wake Lock). Anotar si se apaga.
 5. **Rotura** → "¡Lo lograste!" → Continuar → "Ahora toca esperar".
@@ -66,6 +68,8 @@ iPhone y un Android:
 | Agitado enérgico normal durante 40 s      | 100–240 golpes                 |
 | Agitado máximo (brazo entero)             | ≤ 240 (tope físico de 6/s)     |
 
+- La puntuación ya no se ve en el móvil: después de cada ronda leerla en `/admin` → Evento →
+  **Exportar participantes** (columna de puntuación).
 - Golpes muy bajos con agitado enérgico (< 60 en 40 s) en varios móviles → ya está en **10**;
   si aun así salen pocos, revisar el rearme antes de seguir bajando el umbral.
 - Cuenta golpes andando o con el móvil casi quieto → subir a **14–15**.
@@ -79,7 +83,7 @@ iPhone y un Android:
 
 - iPhone y Android de gama media: debe verse 3D (fallback `null`) y fluida en la ronda y la rotura.
 - Android de gama baja: puede bajar de calidad o caer a 2D sola (bien). Lo que **no** vale: que la
-  cuenta o el contador de golpes vayan a tirones o que la página se recargue.
+  cuenta o los golpes de la piñata vayan a tirones o que la página se recargue.
 - Modo ahorro de batería en iOS (30 fps): no debe caer a 2D.
 - Si **varios** móviles normales van mal → el día del evento usar `VITE_PINATA_3D=off`
   (ver `RUNBOOK.md`, Rollback). Comprobar una vez que con `off` todo funciona (deploy de prueba).
@@ -106,6 +110,6 @@ Con la laptop y el proyector reales, en el salón si es posible:
 
 ## Registro de resultados
 
-| Fecha | Dispositivo / SO / navegador | Permiso | Deshacer escritura | Pantalla encendida | Golpes (enérgico 40 s) | 3D / fallback | Notas |
-| ----- | ---------------------------- | ------- | ------------------ | ------------------ | ---------------------- | ------------- | ----- |
-|       |                              |         |                    |                    |                        |               |       |
+| Fecha | Dispositivo / SO / navegador | Permiso | Deshacer escritura | Pantalla encendida | Puntuación en el XLSX (enérgico 40 s) | 3D / fallback | Notas |
+| ----- | ---------------------------- | ------- | ------------------ | ------------------ | ------------------------------------- | ------------- | ----- |
+|       |                              |         |                    |                    |                                       |               |       |

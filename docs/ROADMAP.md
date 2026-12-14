@@ -6,18 +6,18 @@
 
 ## Estado
 
-| #       | Punto                             | Estado                 | Notas                                               |
-| ------- | --------------------------------- | ---------------------- | --------------------------------------------------- |
-| 1.0     | Setup y contención de seguridad   | ✅ hecho (2026-12-09)  | Ver "Notas de 1.0"                                  |
-| 1.1     | Backend: refactor + dominio       | ✅ hecho (2026-12-09)  | Ver "Notas de 1.1"                                  |
-| 1.2     | Front: fundación                  | ✅ hecho (2026-12-09)  | Ver "Notas de 1.2"                                  |
-| 1.3     | Front: flujo móvil                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.3"                                  |
-| 1.4     | Piñata 3D R3F                     | ✅ hecho (2026-12-09)  | Ver "Notas de 1.4"                                  |
-| 1.5     | Front: pantallas desktop          | ✅ hecho (2026-12-09)  | Ver "Notas de 1.5"                                  |
-| 1.6     | Front: panel admin                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.6"                                  |
-| 1.7     | QA, rendimiento, deploy y runbook | ✅ código (2026-12-10) | Ver "Notas de 1.7": faltan deploy y pruebas reales  |
-| 1.8     | Ajustes del cliente               | ✅ código (2026-12-11) | Ver "Notas de 1.8": commit hecho, falta push+deploy |
-| 2.1–2.6 | Fase 2 (post-evento)              | ⬜ pendiente           |                                                     |
+| #       | Punto                             | Estado                 | Notas                                                 |
+| ------- | --------------------------------- | ---------------------- | ----------------------------------------------------- |
+| 1.0     | Setup y contención de seguridad   | ✅ hecho (2026-12-09)  | Ver "Notas de 1.0"                                    |
+| 1.1     | Backend: refactor + dominio       | ✅ hecho (2026-12-09)  | Ver "Notas de 1.1"                                    |
+| 1.2     | Front: fundación                  | ✅ hecho (2026-12-09)  | Ver "Notas de 1.2"                                    |
+| 1.3     | Front: flujo móvil                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.3"                                    |
+| 1.4     | Piñata 3D R3F                     | ✅ hecho (2026-12-09)  | Ver "Notas de 1.4"                                    |
+| 1.5     | Front: pantallas desktop          | ✅ hecho (2026-12-09)  | Ver "Notas de 1.5"                                    |
+| 1.6     | Front: panel admin                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.6"                                    |
+| 1.7     | QA, rendimiento, deploy y runbook | ✅ código (2026-12-10) | Ver "Notas de 1.7": desplegado, faltan pruebas reales |
+| 1.8     | Ajustes del cliente               | ✅ hecho (2026-12-11)  | Ver "Notas de 1.8": desplegado; falta anotar iPhone   |
+| 2.1–2.6 | Fase 2 (post-evento)              | ⬜ pendiente           |                                                       |
 
 ### Pendientes operativos (fuera del código)
 
@@ -37,9 +37,15 @@
 - [x] Push y deploy de `8cca4dc` (detector de golpes + golpes visibles) y comprobado en producción
       (2026-12-11, por hash del bundle). Ronda real en iPhone: **156 golpes en 40 s** agitando fuerte
       (antes del fix eran 7) y la piñata se rompe.
-- [ ] **Push y deploy de los ajustes del cliente (1.8)** (front `d0693f4`, back `cca61c4`): front y back a la vez (el front nuevo llama
-      a endpoints nuevos del back). Después, repetir una ronda en el iPhone para ver los golpes más
-      agresivos y comprobar que ya no sale ninguna cifra de golpes.
+- [x] Push y deploy de los ajustes del cliente (1.8) (front `d0693f4` + `6536ff3`, back `cca61c4`),
+      2026-12-11. Comprobado desde fuera: `/health`, rutas nuevas con 401, preflight `PATCH`,
+      bundle `index-RSSRn3kz.js` igual al build local.
+- [x] Lista permitida importada en producción (2026-12-14, confirmado por el usuario).
+- [ ] **Ronda en iPhone con 1.8**: la jugó el usuario el 2026-12-11; falta anotar el resultado
+      (sin cifra de golpes, «¡Sigue agitando!», golpes fuertes dentro del encuadre) en
+      `docs/QA-DISPOSITIVOS.md`.
+- [ ] **Probar en producción el flujo Reiniciar → Ejecuciones → Eliminar** (no se ha ejercitado:
+      requiere la contraseña de admin) y **confirmar con el cliente la interpretación de «ejecutados»**.
 - [ ] Pruebas en Android real y con una segunda persona + calibrar `HIT_THRESHOLD` (hoy 10;
       `docs/QA-DISPOSITIVOS.md`). El iPhone ya dio una ronda real.
 - [ ] Ensayo con proyector y runbook (`docs/RUNBOOK.md`). Después: reiniciar el evento (archiva) y
