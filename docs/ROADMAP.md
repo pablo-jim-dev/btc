@@ -19,6 +19,7 @@
 | 1.8     | Ajustes del cliente                 | ✅ hecho (2026-12-11)  | Ver "Notas de 1.8": desplegado; falta anotar iPhone     |
 | 1.9     | Premios en el panel (import)        | ✅ hecho (2026-12-15)  | Ver "Notas de 1.9": desplegado; falta revisar premios   |
 | 1.10    | Botón de ensayo (jugadas simuladas) | ✅ hecho (2026-12-15)  | Ver "Notas de 1.10": desplegado; falta probar en /admin |
+| 1.11    | Sortear desde "Conocer resultados"  | ✅ código (2026-12-15) | Ver "Notas de 1.11": back+front; falta push+deploy      |
 | 2.1–2.6 | Fase 2 (post-evento)                | ⬜ pendiente           |                                                         |
 
 ### Pendientes operativos (fuera del código)
@@ -507,6 +508,22 @@ con los correos de la lista real.
 - Riesgo asumido: mientras exista el ensayo esos correos reales figuran como «ya jugó» (409 al jugar). El
   operador debe terminarlo antes de abrir; el aviso lo recuerda. No se tocó `start`/`finish`.
 - Reiniciar el evento / borrar participantes no distinguen simulados (los archivan/borran con todo).
+
+### Notas de 1.11 — sortear desde "Conocer resultados" (2026-12-15)
+
+Pedido el día del evento: además de "Realizar sorteo" en `/admin`, que el botón de `/display` también sortee,
+**sin contraseña** (el cliente asume el riesgo; se le advirtió antes).
+
+- Back: `POST /api/v1/draw/run` (público, 20/min/IP) devuelve el sorteo activo y, si no hay, lo hace con las
+  reglas de siempre. **Nunca anula ni repite**: ante carreras devuelve el existente (solo un sorteo activo).
+  `422 NO_PRIZES|NO_ELIGIBLE` no crean nada. Log `public_draw_created`. Sin migración.
+- Interruptor: `PUBLIC_DRAW_ENABLED=false` en Render → `403 PUBLIC_DRAW_DISABLED` y el front vuelve a leer
+  `GET /draw/latest` ("El sorteo aún no se realiza"). Por defecto activado.
+- Front: "Conocer resultados" llama a ese endpoint; sin contraseñas, sin diálogos, sin sesión de admin.
+- Riesgo asumido: cualquiera con la URL puede lanzar el primer sorteo; N = min(premios, elegibles), así que
+  sortear pronto reparte premios entre quienes ya terminaron. Mitigación: se puede anular desde el panel.
+- Necesita deploy de back y front (back primero: el front nuevo llama a una ruta que el back viejo no tiene).
+- Se descartó (a petición) la variante con contraseña de admin en la pantalla.
 
 ## Decisiones
 

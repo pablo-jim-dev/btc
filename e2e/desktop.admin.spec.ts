@@ -23,7 +23,7 @@ const importAllowlist = async (page: Page) => {
 
 const runDraw = async (page: Page) => {
   await page.getByRole('tab', { name: 'Sorteo' }).click()
-  await page.getByRole('button', { name: 'Realizar sorteo' }).click()
+  await page.getByRole('button', { name: /^(Realizar sorteo|Volver a sortear)$/ }).click()
   await page
     .getByRole('dialog', { name: 'Realizar el sorteo' })
     .getByRole('button', { name: 'Continuar' })
@@ -32,6 +32,13 @@ const runDraw = async (page: Page) => {
     .getByRole('dialog', { name: 'Última confirmación' })
     .getByRole('button', { name: 'Sortear ahora' })
     .click()
+  // Si ya hay un sorteo (el del test anterior) pide anularlo: se espera a que se resuelva la petición.
+  await expect(page.getByRole('dialog', { name: 'Última confirmación' })).toBeHidden()
+  const redraw = page.getByRole('dialog', { name: 'Ya hay un sorteo' })
+  if (await redraw.isVisible()) {
+    await redraw.getByRole('button', { name: 'Anular y sortear de nuevo' }).click()
+    await expect(redraw).toBeHidden()
+  }
   await expect(
     page.getByText(`${SEEDED_PLAYERS} ganadores entre ${SEEDED_PLAYERS} elegibles`),
   ).toBeVisible()
@@ -42,6 +49,47 @@ const expectDownload = async (page: Page, button: string, filename: RegExp) => {
   await page.getByRole('button', { name: button }).click()
   expect((await download).suggestedFilename()).toMatch(filename)
 }
+
+// Va primero: necesita que todavía no exista ningún sorteo (los siguientes ya lo encuentran hecho).
+test('display: "Conocer resultados" sin sorteo lo hace directamente, sin contraseña', async ({
+  page,
+  context,
+}) => {
+  await login(page)
+  await importAllowlist(page)
+  const display = await context.newPage()
+  await display.goto('/display')
+  await display.getByRole('button', { name: 'Comenzar', exact: true }).click()
+  await display.getByRole('button', { name: 'Comenzar ronda' }).click()
+  await display.getByRole('button', { name: 'Terminar ronda' }).click()
+
+  await display.getByRole('button', { name: 'Conocer resultados' }).click()
+
+  await expect(display.getByRole('heading', { name: 'Resultados' })).toBeVisible()
+  await expect(display.getByRole('dialog')).toHaveCount(0)
+  await display.getByRole('button', { name: 'Siguiente' }).click()
+  await expect(display.getByRole('listitem')).toHaveCount(SEEDED_PLAYERS)
+  await expect(display.getByRole('main')).not.toContainText('@example.com')
+  // No es un ensayo ni deja sesión de admin en la pantalla pública.
+  await expect(display.getByText('Ensayo · no es el sorteo real')).toHaveCount(0)
+  expect(await display.evaluate(() => sessionStorage.getItem('btc.admin.token'))).toBeNull()
+
+  // El panel ve ese mismo sorteo, y "Volver al inicio" + "Conocer resultados" no lo repite.
+  await page.getByRole('tab', { name: 'Sorteo' }).click()
+  await expect(
+    page.getByText(`${SEEDED_PLAYERS} ganadores entre ${SEEDED_PLAYERS} elegibles`),
+  ).toBeVisible()
+  const firstWinner = await page.getByRole('cell').nth(1).textContent()
+  await display.getByRole('button', { name: 'Volver al inicio' }).click()
+  await display.getByRole('button', { name: 'Comenzar', exact: true }).click()
+  await display.getByRole('button', { name: 'Comenzar ronda' }).click()
+  await display.getByRole('button', { name: 'Terminar ronda' }).click()
+  await display.getByRole('button', { name: 'Conocer resultados' }).click()
+  await expect(display.getByRole('heading', { name: 'Resultados' })).toBeVisible()
+  await page.reload()
+  await page.getByRole('tab', { name: 'Sorteo' }).click()
+  await expect(page.getByRole('cell').nth(1)).toHaveText(firstWinner ?? '')
+})
 
 test('admin: import → sorteo → backups → resultados en /display', async ({
   page,

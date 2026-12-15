@@ -167,14 +167,64 @@ describe('live', () => {
 })
 
 describe('finished', () => {
-  it('toasts and stays when there is no draw yet', async () => {
+  const runCalls = () => mock.requests.filter((config) => config.url === '/draw/run')
+  const noPublicDraw: MockReply = {
+    status: 403,
+    data: { error: { code: 'PUBLIC_DRAW_DISABLED', message: 'servidor' } },
+  }
+
+  it('draws from "Conocer resultados" when there is no draw yet, without asking for anything', async () => {
     await goToFinished()
-    respond = () => noDraw
+    respond = (url) => (url === '/draw/run' ? { status: 201, data: draw } : noDraw)
+
+    await click('Conocer resultados')
+
+    expect(screen.getByRole('heading', { name: 'Resultados' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/contraseña/i)).not.toBeInTheDocument()
+    expect(runCalls().map((config) => config.method)).toEqual(['post'])
+    expect(mock.requests.some((config) => config.url?.startsWith('/admin'))).toBe(false)
+  })
+
+  it('shows the existing draw when it was already made', async () => {
+    await goToFinished()
+    respond = (url) => (url === '/draw/run' ? { status: 200, data: draw } : noDraw)
+
+    await click('Conocer resultados')
+
+    expect(screen.getByRole('heading', { name: 'Resultados' })).toBeInTheDocument()
+  })
+
+  it('falls back to reading the latest draw when the server switched the public draw off', async () => {
+    await goToFinished()
+    respond = (url) => (url === '/draw/run' ? noPublicDraw : { status: 200, data: draw })
+
+    await click('Conocer resultados')
+
+    expect(screen.getByRole('heading', { name: 'Resultados' })).toBeInTheDocument()
+  })
+
+  it('toasts and stays when the draw is switched off and nobody has drawn yet', async () => {
+    await goToFinished()
+    respond = (url) => (url === '/draw/run' ? noPublicDraw : noDraw)
 
     await click('Conocer resultados')
 
     expect(toast).toHaveBeenCalledWith('El sorteo aún no se realiza', expect.anything())
     expect(screen.getByRole('heading', { name: 'Terminó la ronda' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['NO_ELIGIBLE', /nadie elegible/i],
+    ['NO_PRIZES', /no hay premios activos/i],
+  ])('explains %s and stays on the screen', async (code, copy) => {
+    await goToFinished()
+    respond = () => ({ status: 422, data: { error: { code, message: 'servidor' } } })
+
+    await click('Conocer resultados')
+
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(copy), expect.anything())
+    expect(screen.getByRole('button', { name: 'Conocer resultados' })).toBeEnabled()
   })
 
   it('removes the "no draw" toast once the results show up', async () => {

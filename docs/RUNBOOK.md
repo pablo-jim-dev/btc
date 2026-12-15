@@ -41,11 +41,17 @@ bloquean la IP 15 min.
 | 01  | Bienvenida           | "Comenzar" (o "Registro por QR")                                                                            |
 | 02  | Registro por QR      | Dejarla mientras la gente escanea. "Comenzar ronda" al dar la salida.                                       |
 | 03  | ¡A romper la piñata! | Contador de registrados / terminados (cada 5 s). "Volver al QR" para rezagados. "Terminar ronda" al cerrar. |
-| 04  | Terminó la ronda     | Esperar a que el operador sortee. Luego "Conocer resultados".                                               |
+| 04  | Terminó la ronda     | "Conocer resultados": muestra el sorteo y, si todavía no hay, lo hace en ese momento (sin contraseña).      |
 | 05  | Resultados           | "Siguiente" (→ / AvPág): completa la página y pasa (12 por página).                                         |
 
 - Recargar `/display` vuelve a la bienvenida: los ganadores no se pierden, se navega de nuevo.
-- "Conocer resultados" sin sorteo → aviso "El sorteo aún no se realiza" y se queda en 04.
+- "Conocer resultados" **sortea** si aún no hay sorteo (sin contraseña); si ya lo hay (del panel o de otro
+  clic) lo muestra tal cual. Nunca re-sortea: para eso, `/admin` → Sorteo → "Volver a sortear".
+- ⚠️ Cualquiera con la URL puede disparar ese primer sorteo (decisión del cliente). Sortear pronto reparte
+  premios entre quienes ya terminaron: no compartir `/display` y, si ocurre antes de tiempo, anularlo con
+  "Volver a sortear". Cada sorteo así deja el log `public_draw_created`.
+- Apagarlo sin tocar código: en Render poner `PUBLIC_DRAW_ENABLED=false` en `btc-backend` y guardar (reinicia).
+  Entonces "Conocer resultados" solo muestra el sorteo hecho en el panel ("El sorteo aún no se realiza").
 - El juego es libre: los móviles juegan aunque la pantalla esté en 01 o 05. "Terminar ronda" solo
   cambia la pantalla; no cierra registros.
 
@@ -84,7 +90,8 @@ Sirve para ver el sorteo y la pantalla final con la lista real **sin que haya ju
    pestaña "Jugaron pero no están en la lista" → Añadir (solo si organización lo aprueba).
 2. "Realizar sorteo" → Continuar → **Sortear ahora**. N ganadores = min(premios activos, elegibles).
 3. **Exportar XLSX** de ganadores inmediatamente (y guardarlo fuera de la laptop).
-4. Avisar al anfitrión → "Conocer resultados" en `/display`.
+4. Avisar al anfitrión → "Conocer resultados" en `/display`. (Si no se sortea antes en `/admin`, ese botón
+   sortea por sí mismo.)
 5. **Re-sorteo** (solo si organización lo decide): "Volver a sortear" → tercera confirmación →
    el anterior queda anulado. El anfitrión debe **volver a pulsar "Conocer resultados"**
    (la pantalla muestra la foto pedida al pulsarlo). Exportar otra vez.

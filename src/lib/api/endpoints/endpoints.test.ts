@@ -58,6 +58,39 @@ describe('public endpoints', () => {
     expect(last()).toMatchObject({ method: 'get', url: '/draw/latest' })
   })
 
+  it('gets or runs the draw with a POST, without any admin token', async () => {
+    reply = { status: 201, data: fx.latestDraw }
+
+    await expect(pub.getOrRunDraw()).resolves.toEqual(fx.latestDraw.draw)
+
+    expect(mock.requests).toHaveLength(1)
+    expect(last()).toMatchObject({ method: 'post', url: '/draw/run' })
+    expect(last().headers.Authorization).toBeUndefined()
+  })
+
+  it('reads the latest draw when the server switched the public draw off', async () => {
+    const replies = [
+      { status: 403, data: { error: { code: 'PUBLIC_DRAW_DISABLED', message: 'servidor' } } },
+      { status: 200, data: fx.latestDraw },
+    ]
+    const sequence = mockAdapter(() => replies.shift() ?? { status: 500 })
+    publicHttp.defaults.adapter = sequence.adapter
+
+    await expect(pub.getOrRunDraw()).resolves.toEqual(fx.latestDraw.draw)
+
+    expect(sequence.requests.map((config) => `${config.method} ${config.url}`)).toEqual([
+      'post /draw/run',
+      'get /draw/latest',
+    ])
+  })
+
+  it('does not hide other failures behind the fallback', async () => {
+    reply = { status: 422, data: { error: { code: 'NO_ELIGIBLE', message: 'servidor' } } }
+
+    await expect(pub.getOrRunDraw()).rejects.toMatchObject({ code: 'NO_ELIGIBLE' })
+    expect(mock.requests).toHaveLength(1)
+  })
+
   it('reads the public stats', async () => {
     reply = { status: 200, data: fx.publicStats }
 

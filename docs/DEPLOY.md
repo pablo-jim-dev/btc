@@ -30,16 +30,17 @@ Si el Start Command apuntaba a `node dist/index.js` (2025), cámbialo: ese archi
 
 **Environment** (el servidor no arranca si falta o sobra algo inválido; ver `.env.example`)
 
-| Variable         | Valor                                                                                          |
-| ---------------- | ---------------------------------------------------------------------------------------------- |
-| `NODE_VERSION`   | `24`                                                                                           |
-| `MONGODB_URI`    | la de producción (Atlas)                                                                       |
-| `ADMIN_PASSWORD` | la **rotada** (≥ 8). Tenerla a mano el día del evento: 10 fallos / 15 min bloquean la IP       |
-| `JWT_SECRET`     | nueva, ≥ 32: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`  |
-| `EVENT_SLUG`     | `btc-2026`                                                                                     |
-| `CORS_ORIGINS`   | `https://btc-v9k8.onrender.com` (exacto, sin barra final)                                      |
-| `TRUST_PROXY`    | `1` (Render = un proxy; sin esto todo el recinto comparte cuota de rate limit… y la de Render) |
-| `LOG_LEVEL`      | `info` (opcional)                                                                              |
+| Variable              | Valor                                                                                               |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| `NODE_VERSION`        | `24`                                                                                                |
+| `MONGODB_URI`         | la de producción (Atlas)                                                                            |
+| `ADMIN_PASSWORD`      | la **rotada** (≥ 8). Tenerla a mano el día del evento: 10 fallos / 15 min bloquean la IP            |
+| `JWT_SECRET`          | nueva, ≥ 32: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`       |
+| `EVENT_SLUG`          | `btc-2026`                                                                                          |
+| `CORS_ORIGINS`        | `https://btc-v9k8.onrender.com` (exacto, sin barra final)                                           |
+| `TRUST_PROXY`         | `1` (Render = un proxy; sin esto todo el recinto comparte cuota de rate limit… y la de Render)      |
+| `LOG_LEVEL`           | `info` (opcional)                                                                                   |
+| `PUBLIC_DRAW_ENABLED` | `true` por defecto (opcional). `false` apaga el sorteo desde `/display`: solo sortea el panel admin |
 
 **Sin sleep.** En el plan Free el servicio se duerme tras 15 min sin tráfico y tarda ~50 s en
 despertar (el primer invitado vería "cargando" casi un minuto). Opciones, de mejor a peor:

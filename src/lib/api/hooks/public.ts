@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { finishAttempt, getLatestDraw, getPublicStats, startAttempt } from '../endpoints/public'
+import { finishAttempt, getOrRunDraw, getPublicStats, startAttempt } from '../endpoints/public'
 import { isApiError, isRetryableError } from '../errors'
 import { MAX_RETRIES } from '../queryClient'
 import { queryKeys } from './queryKeys'
@@ -19,12 +19,13 @@ export const useFinishAttempt = () =>
   })
 
 /**
- * Mutación y no query: se pide al pulsar "Conocer resultados" y la pantalla se queda con esa foto
- * (un re-sorteo no cambia los nombres a mitad del revelado). Sin red falla, no se pausa.
+ * Mutación y no query: se pide al pulsar "Conocer resultados" (que sortea si aún no hay sorteo) y la
+ * pantalla se queda con esa foto (un re-sorteo no cambia los nombres a mitad del revelado). Se
+ * reintenta ante fallos transitorios: el servidor nunca repite un sorteo ya hecho. Sin red falla.
  */
-export const useFetchLatestDraw = () =>
+export const useGetOrRunDraw = () =>
   useMutation({
-    mutationFn: () => getLatestDraw(),
+    mutationFn: getOrRunDraw,
     retry: (failures, error) => failures < MAX_RETRIES && isRetryableError(error),
   })
 

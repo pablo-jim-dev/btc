@@ -43,16 +43,31 @@ afterEach(() => {
 })
 
 describe('public hooks', () => {
-  it('does not retry a 404 NO_DRAW', async () => {
-    respond = () => apiError(404, 'NO_DRAW')
+  it('does not retry when the draw cannot be made (NO_ELIGIBLE)', async () => {
+    respond = () => apiError(422, 'NO_ELIGIBLE')
 
-    const { result } = renderHook(() => pub.useFetchLatestDraw(), { wrapper })
+    const { result } = renderHook(() => pub.useGetOrRunDraw(), { wrapper })
 
     act(() => result.current.mutate())
 
     await waitFor(() => expect(result.current.isError).toBe(true))
-    expect(result.current.error).toMatchObject({ code: 'NO_DRAW' })
+    expect(result.current.error).toMatchObject({ code: 'NO_ELIGIBLE' })
     expect(mock.requests).toHaveLength(1)
+  })
+
+  it('retries the draw request after a server failure (the server never repeats a draw)', async () => {
+    respond = () =>
+      mock.requests.length < 3
+        ? apiError(500, 'INTERNAL_ERROR')
+        : { status: 200, data: fx.latestDraw }
+
+    const { result } = renderHook(() => pub.useGetOrRunDraw(), { wrapper })
+
+    act(() => result.current.mutate())
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(mock.requests).toHaveLength(3)
+    expect(mock.requests.every((config) => config.url === '/draw/run')).toBe(true)
   })
 
   it('retries a server failure twice', async () => {

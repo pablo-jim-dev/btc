@@ -30,6 +30,7 @@ export type ServerErrorCode =
   | 'DRAW_EXISTS'
   | 'NO_PRIZES'
   | 'NO_ELIGIBLE'
+  | 'PUBLIC_DRAW_DISABLED'
   | 'DRAW_CONFLICT'
   | 'INVALID_CONFIRMATION'
   | 'PRIZE_NOT_FOUND'

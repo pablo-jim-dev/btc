@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 import { Pinata } from '@/features/pinata/Pinata'
 import { isApiError } from '@/lib/api/errors'
-import { useFetchLatestDraw } from '@/lib/api/hooks/public'
+import { useGetOrRunDraw } from '@/lib/api/hooks/public'
 import type { PublicDraw } from '@/lib/api/schemas/draw'
 import { Button } from '@/ui/Button'
 import { ScreenShell } from '@/ui/ScreenShell'
@@ -9,9 +9,20 @@ import { ScreenShell } from '@/ui/ScreenShell'
 /** Mismo id: pulsar varias veces no apila avisos. */
 const TOAST_ID = 'display-draw'
 
+/** Solo si el servidor tiene apagado el sorteo público: nadie ha sorteado todavía desde el panel. */
 const notifyDrawError = (error: Error) => {
   if (isApiError(error, 'NO_DRAW')) {
     toast('El sorteo aún no se realiza', { id: TOAST_ID })
+    return
+  }
+  if (isApiError(error, 'NO_ELIGIBLE')) {
+    toast.error('Todavía no hay nadie elegible: tienen que jugar y estar en la lista.', {
+      id: TOAST_ID,
+    })
+    return
+  }
+  if (isApiError(error, 'NO_PRIZES')) {
+    toast.error('No hay premios activos para sortear.', { id: TOAST_ID })
     return
   }
   toast.error(error.message, { id: TOAST_ID })
@@ -23,7 +34,7 @@ interface FinishedProps {
 }
 
 export const Finished = ({ onBack, onResults }: FinishedProps) => {
-  const { mutate, isPending } = useFetchLatestDraw()
+  const { mutate, isPending } = useGetOrRunDraw()
   const onSuccess = (draw: PublicDraw) => {
     toast.dismiss(TOAST_ID)
     onResults(draw)
