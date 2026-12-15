@@ -19,7 +19,7 @@
 | 1.8     | Ajustes del cliente                 | ✅ hecho (2026-12-11)  | Ver "Notas de 1.8": desplegado; falta anotar iPhone     |
 | 1.9     | Premios en el panel (import)        | ✅ hecho (2026-12-15)  | Ver "Notas de 1.9": desplegado; falta revisar premios   |
 | 1.10    | Botón de ensayo (jugadas simuladas) | ✅ hecho (2026-12-15)  | Ver "Notas de 1.10": desplegado; falta probar en /admin |
-| 1.11    | Sortear desde "Conocer resultados"  | ✅ código (2026-12-15) | Ver "Notas de 1.11": back+front; falta push+deploy      |
+| 1.11    | Sortear desde "Conocer resultados"  | ✅ hecho (2026-12-15)  | Ver "Notas de 1.11": desplegado; falta probar el botón  |
 | 2.1–2.6 | Fase 2 (post-evento)                | ⬜ pendiente           |                                                         |
 
 ### Pendientes operativos (fuera del código)
@@ -523,6 +523,11 @@ Pedido el día del evento: además de "Realizar sorteo" en `/admin`, que el bot�
 - Riesgo asumido: cualquiera con la URL puede lanzar el primer sorteo; N = min(premios, elegibles), así que
   sortear pronto reparte premios entre quienes ya terminaron. Mitigación: se puede anular desde el panel.
 - Necesita deploy de back y front (back primero: el front nuevo llama a una ruta que el back viejo no tiene).
+- **Desplegado el 2026-12-15.** Comprobado desde fuera: `/health` ok, front nuevo (`index--P1MVENv.js`; el
+  HTML estuvo en caché de Render unos minutos con el hash anterior) con `/draw/run` y el plan B
+  `PUBLIC_DRAW_DISABLED` en el chunk compartido, sin diálogo de contraseña ni secretos, rutas 200. **La ruta
+  `POST /draw/run` del back no se puede probar desde fuera sin crear un sorteo real**: falta pulsar
+  "Conocer resultados" (sin ensayo activo y con los premios ya corregidos).
 - Se descartó (a petición) la variante con contraseña de admin en la pantalla.
 
 ## Decisiones
