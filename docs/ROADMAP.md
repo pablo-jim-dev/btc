@@ -17,7 +17,7 @@
 | 1.6     | Front: panel admin                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.6"                                    |
 | 1.7     | QA, rendimiento, deploy y runbook | ✅ código (2026-12-10) | Ver "Notas de 1.7": desplegado, faltan pruebas reales |
 | 1.8     | Ajustes del cliente               | ✅ hecho (2026-12-11)  | Ver "Notas de 1.8": desplegado; falta anotar iPhone   |
-| 1.9     | Premios en el panel (import)      | ✅ código (2026-12-14) | Ver "Notas de 1.9": falta push+deploy                 |
+| 1.9     | Premios en el panel (import)      | ✅ hecho (2026-12-15)  | Ver "Notas de 1.9": desplegado; falta revisar premios |
 | 2.1–2.6 | Fase 2 (post-evento)              | ⬜ pendiente           |                                                       |
 
 ### Pendientes operativos (fuera del código)
@@ -477,7 +477,14 @@ Pedido el día del evento: el panel no mostraba los premios. Adelanta la parte d
   (`docs/API.md`). La lectura de CSV/XLSX pasa a `lib/importSheet` (compartida con la lista) y
   ahora acepta CSV en Windows-1252.
 - Necesita deploy de back y front a la vez. Sin migración: usa la colección `prizes` existente.
+- **Desplegado el 2026-12-15** (back y luego front, Manual Deploy). Comprobado desde fuera: `/health`
+  ok, bundle nuevo `index-COrNik3y.js` con las rutas `/admin/prizes*` en el chunk del admin, sin
+  secretos, y `GET|POST /api/v1/admin/prizes*` sin token → 401. Falta abrir `/admin` → Premios con la
+  contraseña y ver los 33 premios (no verificable sin ella).
+- No volver a ejecutar `seed-prizes` tras importar desde el panel: reescribe por número.
 - Dato a revisar con la organización: el premio 10 dice "2 noches" pero tiene `noches: 0`.
+- Pendiente de la organización: confirmar vigencias (23 vencidas, 4 vencen el 17-dic, 6 sin fecha).
+  Corregir los premios **antes del sorteo**: el sorteo copia los datos del premio al sortear.
 
 ## Decisiones
 
