@@ -59,6 +59,23 @@ describe('draw', () => {
     expect(screen.queryByRole('cell', { name: '87' })).not.toBeInTheDocument()
   })
 
+  it('marks a rehearsal draw so it is not mistaken for the real one', async () => {
+    await goTo(
+      { 'get /admin/draw': () => ok({ draw: { ...fx.adminDraw.draw, rehearsal: true } }) },
+      /sorteo/i,
+    )
+
+    expect(await screen.findByText(/sorteo de ensayo/i)).toBeInTheDocument()
+  })
+
+  it('shows no rehearsal mark on a real draw', async () => {
+    await goTo({ 'get /admin/draw': () => ok(fx.adminDraw) }, /sorteo/i)
+
+    await screen.findByRole('cell', { name: 'Ana Ruiz' })
+
+    expect(screen.queryByText(/sorteo de ensayo/i)).not.toBeInTheDocument()
+  })
+
   it('asks again before voiding an existing draw', async () => {
     const { api, user } = await goTo(
       {

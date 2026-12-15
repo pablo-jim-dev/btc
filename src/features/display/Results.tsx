@@ -45,6 +45,11 @@ export const Results = ({ draw, onRestart }: ResultsProps) => {
       <div className='flex flex-1 items-center gap-6'>
         <section className='min-w-0 flex-1'>
           <h1 className='font-display text-screen-title text-pale'>Resultados</h1>
+          {draw.rehearsal && (
+            <p className='mt-2 w-fit rounded-field border border-gold px-3 py-1 font-condensed text-eyebrow text-gold uppercase'>
+              Ensayo · no es el sorteo real
+            </p>
+          )}
           <p className='mt-3 mb-8 text-lead text-muted'>
             Ganadores del sorteo · Página {page + 1} de {Math.max(pages.length, 1)}
           </p>

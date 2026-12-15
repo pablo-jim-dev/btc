@@ -24,6 +24,7 @@ export const latestDraw = {
   draw: {
     id: 'draw-1',
     createdAt: ISO,
+    rehearsal: false,
     winners: [{ position: 1, name: 'Ana', lastnameInitial: 'R.', prize }],
   },
 }
@@ -45,8 +46,11 @@ export const adminStats = {
   allowlisted: 22,
   eligible: 20,
   prizesActive: 33,
+  rehearsal: 0,
   latestDraw: { id: 'draw-1', createdAt: ISO, winnersCount: 20 },
 }
+
+export const rehearsalStatus = { participants: 0, draws: 0, available: 120, prizesActive: 55 }
 
 export const allowedEmail = { email: 'ana@example.com', name: null, createdAt: ISO }
 
@@ -84,6 +88,7 @@ export const adminDraw = {
     createdAt: ISO,
     eligibleCount: 20,
     prizesCount: 33,
+    rehearsal: false,
     winners: [
       {
         position: 1,

@@ -60,6 +60,24 @@ bloquean la IP 15 min.
    (cambian los ganadores).
 5. No volver a correr `seed-prizes`: pisaría lo importado.
 
+## Ensayo en producción (operador, en `/admin` → Ensayo) — antes de abrir puertas
+
+Sirve para ver el sorteo y la pantalla final con la lista real **sin que haya jugado nadie**.
+
+1. Pestaña **Ensayo** → "Jugadas a simular" (vacío = una por premio) → **Registrar jugadas de ensayo**.
+   Crea jugadas terminadas con correos de la lista permitida que aún no han jugado.
+2. Pestaña **Sorteo** → "Realizar sorteo". Abrir `/display` → "Conocer resultados": la pantalla lleva el
+   rótulo **Ensayo · no es el sorteo real** para que nadie lo confunda.
+3. Revisar premios y nombres. Corregir lo que haga falta en **Premios** y repetir el sorteo.
+4. **Terminar ensayo** (obligatorio antes de abrir): borra solo lo simulado y sus sorteos; si había un
+   sorteo real que el de ensayo anuló, vuelve a quedar activo.
+
+- ⚠️ Mientras haya jugadas simuladas, esos correos salen como «ya jugó»: quien intente jugar recibe
+  "Ya participaste". El panel muestra el aviso **Ensayo activo** en todas las pestañas.
+- Los nombres de la pantalla salen de la columna de nombre de la lista permitida (sin nombre: "Invitado E.").
+- "Exportar" y "Reiniciar el evento" **no distinguen** lo simulado: terminar el ensayo antes.
+- Hacerlo con el evento vacío: si ya hay jugadores reales, el sorteo de ensayo los mezcla con los simulados.
+
 ## Cómo sortear (operador, en `/admin`)
 
 1. Pestaña **Sorteo**. Revisar "elegibles" (= terminaron ∩ lista). Si alguien jugó con otro correo:

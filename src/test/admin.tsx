@@ -25,6 +25,7 @@ const defaults: Record<string, Route> = {
   'get /admin/stats': () => ok(fx.adminStats),
   'get /admin/allowlist': () => ok(fx.allowlistPage),
   'get /admin/prizes': () => ok(fx.prizesPage),
+  'get /admin/rehearsal': () => ok(fx.rehearsalStatus),
   'get /admin/participants': () => ok(fx.participantsPage),
   'get /admin/draw': () => apiError(404, 'NO_DRAW'),
 }

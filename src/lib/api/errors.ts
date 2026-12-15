@@ -35,6 +35,7 @@ export type ServerErrorCode =
   | 'PRIZE_NOT_FOUND'
   | 'RANK_REQUIRED'
   | 'REPLACE_WITH_ERRORS'
+  | 'NO_AVAILABLE_EMAILS'
 
 /** Códigos que genera el cliente cuando no hay un error de la API que mostrar. */
 export type ClientErrorCode =

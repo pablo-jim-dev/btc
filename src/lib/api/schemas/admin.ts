@@ -15,6 +15,8 @@ export const adminStatsSchema = z.object({
   allowlisted: countSchema,
   eligible: countSchema,
   prizesActive: countSchema,
+  /** Jugadas simuladas por el ensayo que hay ahora (un back antiguo no lo envía). */
+  rehearsal: countSchema.default(0),
   latestDraw: z
     .object({ id: z.string(), createdAt: isoDateSchema, winnersCount: countSchema })
     .nullable(),
@@ -73,6 +75,8 @@ export const adminDrawSchema = z.object({
   createdAt: isoDateSchema,
   eligibleCount: countSchema,
   prizesCount: countSchema,
+  /** Algún ganador es una jugada simulada del ensayo (un back antiguo no lo envía). */
+  rehearsal: z.boolean().default(false),
   winners: z.array(adminWinnerSchema),
 })
 

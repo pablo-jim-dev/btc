@@ -6,19 +6,20 @@
 
 ## Estado
 
-| #       | Punto                             | Estado                 | Notas                                                 |
-| ------- | --------------------------------- | ---------------------- | ----------------------------------------------------- |
-| 1.0     | Setup y contención de seguridad   | ✅ hecho (2026-12-09)  | Ver "Notas de 1.0"                                    |
-| 1.1     | Backend: refactor + dominio       | ✅ hecho (2026-12-09)  | Ver "Notas de 1.1"                                    |
-| 1.2     | Front: fundación                  | ✅ hecho (2026-12-09)  | Ver "Notas de 1.2"                                    |
-| 1.3     | Front: flujo móvil                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.3"                                    |
-| 1.4     | Piñata 3D R3F                     | ✅ hecho (2026-12-09)  | Ver "Notas de 1.4"                                    |
-| 1.5     | Front: pantallas desktop          | ✅ hecho (2026-12-09)  | Ver "Notas de 1.5"                                    |
-| 1.6     | Front: panel admin                | ✅ hecho (2026-12-09)  | Ver "Notas de 1.6"                                    |
-| 1.7     | QA, rendimiento, deploy y runbook | ✅ código (2026-12-10) | Ver "Notas de 1.7": desplegado, faltan pruebas reales |
-| 1.8     | Ajustes del cliente               | ✅ hecho (2026-12-11)  | Ver "Notas de 1.8": desplegado; falta anotar iPhone   |
-| 1.9     | Premios en el panel (import)      | ✅ hecho (2026-12-15)  | Ver "Notas de 1.9": desplegado; falta revisar premios |
-| 2.1–2.6 | Fase 2 (post-evento)              | ⬜ pendiente           |                                                       |
+| #       | Punto                               | Estado                 | Notas                                                 |
+| ------- | ----------------------------------- | ---------------------- | ----------------------------------------------------- |
+| 1.0     | Setup y contención de seguridad     | ✅ hecho (2026-12-09)  | Ver "Notas de 1.0"                                    |
+| 1.1     | Backend: refactor + dominio         | ✅ hecho (2026-12-09)  | Ver "Notas de 1.1"                                    |
+| 1.2     | Front: fundación                    | ✅ hecho (2026-12-09)  | Ver "Notas de 1.2"                                    |
+| 1.3     | Front: flujo móvil                  | ✅ hecho (2026-12-09)  | Ver "Notas de 1.3"                                    |
+| 1.4     | Piñata 3D R3F                       | ✅ hecho (2026-12-09)  | Ver "Notas de 1.4"                                    |
+| 1.5     | Front: pantallas desktop            | ✅ hecho (2026-12-09)  | Ver "Notas de 1.5"                                    |
+| 1.6     | Front: panel admin                  | ✅ hecho (2026-12-09)  | Ver "Notas de 1.6"                                    |
+| 1.7     | QA, rendimiento, deploy y runbook   | ✅ código (2026-12-10) | Ver "Notas de 1.7": desplegado, faltan pruebas reales |
+| 1.8     | Ajustes del cliente                 | ✅ hecho (2026-12-11)  | Ver "Notas de 1.8": desplegado; falta anotar iPhone   |
+| 1.9     | Premios en el panel (import)        | ✅ hecho (2026-12-15)  | Ver "Notas de 1.9": desplegado; falta revisar premios |
+| 1.10    | Botón de ensayo (jugadas simuladas) | ✅ código (2026-12-15) | Ver "Notas de 1.10": falta push+deploy                |
+| 2.1–2.6 | Fase 2 (post-evento)                | ⬜ pendiente           |                                                       |
 
 ### Pendientes operativos (fuera del código)
 
@@ -485,6 +486,23 @@ Pedido el día del evento: el panel no mostraba los premios. Adelanta la parte d
 - Dato a revisar con la organización: el premio 10 dice "2 noches" pero tiene `noches: 0`.
 - Pendiente de la organización: confirmar vigencias (23 vencidas, 4 vencen el 17-dic, 6 sin fecha).
   Corregir los premios **antes del sorteo**: el sorteo copia los datos del premio al sortear.
+
+### Notas de 1.10 — botón de ensayo (2026-12-15)
+
+Pedido el día del evento: probar en producción una jugada completa (registro → sorteo → pantalla final)
+con los correos de la lista real.
+
+- Pestaña **Ensayo** (`/admin`): registra N jugadas terminadas con correos de la lista permitida que aún no
+  han jugado (por defecto una por premio) y las marca `rehearsal: true`. **Terminar ensayo** borra solo
+  lo marcado y los sorteos con algún ganador simulado; reactiva el sorteo real que uno de ensayo anuló.
+- Aviso **Ensayo activo** en todas las pestañas mientras haya jugadas simuladas; el sorteo con ganadores
+  simulados sale con `rehearsal: true` y `/display` lo rotula "Ensayo · no es el sorteo real".
+- Back: `GET|POST|DELETE /admin/rehearsal`, `rehearsal` en `GET /admin/stats` y en `GET /draw/latest`
+  (`docs/API.md`). Campo nuevo `rehearsal` en `participants` y `draws` (default false; sin migración).
+- Necesita deploy de back y front a la vez (back primero).
+- Riesgo asumido: mientras exista el ensayo esos correos reales figuran como «ya jugó» (409 al jugar). El
+  operador debe terminarlo antes de abrir; el aviso lo recuerda. No se tocó `start`/`finish`.
+- Reiniciar el evento / borrar participantes no distinguen simulados (los archivan/borran con todo).
 
 ## Decisiones
 

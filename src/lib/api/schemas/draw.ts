@@ -22,6 +22,8 @@ export const publicWinnerSchema = z.object({
 export const publicDrawSchema = z.object({
   id: z.string(),
   createdAt: isoDateSchema,
+  /** Algún ganador es una jugada simulada del ensayo (un back antiguo no lo envía). */
+  rehearsal: z.boolean().default(false),
   winners: z.array(publicWinnerSchema),
 })
 

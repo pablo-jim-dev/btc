@@ -28,6 +28,7 @@ const COPY: Readonly<Record<string, string>> = {
   PRIZE_NOT_FOUND: 'Ese premio ya no está en la lista.',
   REPLACE_WITH_ERRORS: 'Corrige las filas con errores antes de reemplazar la lista.',
   RANK_REQUIRED: 'Sin columna «rank» solo se puede reemplazar la lista completa.',
+  NO_AVAILABLE_EMAILS: 'No quedan correos de la lista permitida sin jugar para simular.',
   NO_DRAW: 'El sorteo aún no se realiza.',
   NO_PRIZES: 'No hay premios activos.',
   NO_ELIGIBLE: 'Nadie es elegible todavía: tienen que jugar y estar en la lista.',

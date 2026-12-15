@@ -250,6 +250,20 @@ describe('results', () => {
     expect(screen.getByText(/página 1 de 3/i)).toBeInTheDocument()
   })
 
+  it('marks the screen as a rehearsal when the draw is simulated', async () => {
+    await goToFinished()
+    respond = () => ({ status: 200, data: { draw: { ...draw.draw, rehearsal: true } } })
+    await click('Conocer resultados')
+
+    expect(screen.getByText(/ensayo · no es el sorteo real/i)).toBeInTheDocument()
+  })
+
+  it('shows no rehearsal mark on the real draw', async () => {
+    await goToResults()
+
+    expect(screen.queryByText(/ensayo/i)).not.toBeInTheDocument()
+  })
+
   it('returns to the welcome screen', async () => {
     await goToResults()
 

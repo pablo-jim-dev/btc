@@ -39,6 +39,11 @@ const CurrentDraw = ({ query }: { query: ReturnType<typeof useAdminDraw> }) => {
             {plural(data.winners.length, 'ganador', 'ganadores')} entre{' '}
             {plural(data.eligibleCount, 'elegible', 'elegibles')} · {formatDateTime(data.createdAt)}
           </p>
+          {data.rehearsal && (
+            <p className='text-body text-gold'>
+              Sorteo de ensayo: no es el real. Su exportación lleva el prefijo «ensayo».
+            </p>
+          )}
           <WinnersTable winners={data.winners} />
         </>
       )}
