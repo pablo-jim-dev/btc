@@ -36,14 +36,16 @@ bloquean la IP 15 min.
 
 ## Orden de pantallas (`/display`)
 
-| #   | Pantalla             | Qué hace el anfitrión                                                                                       |
-| --- | -------------------- | ----------------------------------------------------------------------------------------------------------- |
-| 01  | Bienvenida           | "Comenzar" (o "Registro por QR")                                                                            |
-| 02  | Registro por QR      | Dejarla mientras la gente escanea. "Comenzar ronda" al dar la salida.                                       |
-| 03  | ¡A romper la piñata! | Contador de registrados / terminados (cada 5 s). "Volver al QR" para rezagados. "Terminar ronda" al cerrar. |
-| 04  | Terminó la ronda     | "Conocer resultados": muestra el sorteo y, si todavía no hay, lo hace en ese momento (sin contraseña).      |
-| 05  | Resultados           | "Siguiente" (→ / AvPág): completa la página y pasa (12 por página).                                         |
+| #   | Pantalla             | Qué hace el anfitrión                                                                                          |
+| --- | -------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 01  | Bienvenida           | "Comenzar" (o "Registro por QR")                                                                               |
+| 02  | Registro por QR      | Dejarla mientras la gente escanea. "Comenzar ronda" al dar la salida.                                          |
+| 03  | ¡A romper la piñata! | Contador de registrados / terminados (cada 5 s). "Volver al QR" para rezagados. "Terminar ronda" al cerrar.    |
+| 04  | Terminó la ronda     | "Conocer resultados": muestra los ganadores y, si todavía no hay, los calcula en ese momento (sin contraseña). |
+| 05  | Resultados           | Cuenta regresiva hasta el 1.º. "Siguiente" (→ / AvPág): completa la página y pasa (12 por página).             |
 
+- La pantalla 05 muestra, en una columna, **posición, nombre completo, puntuación y premio**, del último
+  puesto al primero. Con 55 premios son 5 páginas; la última trae los puestos 7 a 1 y el 1.º sale al final.
 - Recargar `/display` vuelve a la bienvenida: los ganadores no se pierden, se navega de nuevo.
 - "Conocer resultados" **sortea** si aún no hay sorteo (sin contraseña); si ya lo hay (del panel o de otro
   clic) lo muestra tal cual. Nunca re-sortea: para eso, `/admin` → Sorteo → "Volver a sortear".
@@ -63,8 +65,10 @@ bloquean la IP 15 min.
    "Reemplazar" deja exactamente el archivo (mirar cuántos dice que elimina).
 3. **Quitar** saca un premio: habrá menos ganadores (N = min(premios, elegibles)).
 4. El sorteo copia los datos del premio: si se cambian **después** de sortear, hay que volver a sortear
-   (cambian los ganadores).
+   (las mismas puntuaciones dan los mismos ganadores).
 5. No volver a correr `seed-prizes`: pisaría lo importado.
+6. **El número de premio es la jerarquía:** el 1 es para la mejor puntuación y el último para la más baja
+   de los ganadores.
 
 ## Ensayo en producción (operador, en `/admin` → Ensayo) — antes de abrir puertas
 
@@ -86,21 +90,33 @@ Sirve para ver el sorteo y la pantalla final con la lista real **sin que haya ju
 
 ## Cómo sortear (operador, en `/admin`)
 
-1. Pestaña **Sorteo**. Revisar "elegibles" (= terminaron ∩ lista). Si alguien jugó con otro correo:
+**No hay azar.** Ganan las mejores puntuaciones entre los elegibles (= terminaron ∩ lista): la más alta
+recibe el premio 1 y así hacia abajo. A igual puntuación va antes quien envió primero su resultado
+(botón "Continuar"). Quien termine de jugar **después** del sorteo no entra.
+
+⚠️ **Si hay un sorteo hecho antes de publicar esta regla** (era al azar), "Conocer resultados" lo mostraría
+tal cual, con las puntuaciones desordenadas: entrar a **Sorteo** y pulsar "Volver a sortear".
+
+1. Pestaña **Sorteo**. Revisar "elegibles". Si alguien jugó con otro correo:
    pestaña "Jugaron pero no están en la lista" → Añadir (solo si organización lo aprueba).
 2. "Realizar sorteo" → Continuar → **Sortear ahora**. N ganadores = min(premios activos, elegibles).
-3. **Exportar XLSX** de ganadores inmediatamente (y guardarlo fuera de la laptop).
-4. Avisar al anfitrión → "Conocer resultados" en `/display`. (Si no se sortea antes en `/admin`, ese botón
+3. **Revisar las puntuaciones antes de entregar premios** (pantalla de resultados, o Evento → Exportar
+   participantes; la pestaña Sorteo no las muestra). La puntuación la envía el teléfono: un juego real no
+   pasa de ~250 y el servidor rechaza más de 260 (y no premia las que
+   se hubieran guardado antes por encima), pero **no detecta un valor falso creíble**. Para
+   descalificar: **Lista permitida** → quitar el correo → "Volver a sortear".
+4. **Exportar XLSX** de ganadores inmediatamente (y guardarlo fuera de la laptop).
+5. Avisar al anfitrión → "Conocer resultados" en `/display`. (Si no se sortea antes en `/admin`, ese botón
    sortea por sí mismo.)
-5. **Re-sorteo** (solo si organización lo decide): "Volver a sortear" → tercera confirmación →
-   el anterior queda anulado. El anfitrión debe **volver a pulsar "Conocer resultados"**
-   (la pantalla muestra la foto pedida al pulsarlo). Exportar otra vez.
+6. **Re-sorteo** (solo si organización lo decide): "Volver a sortear" → tercera confirmación →
+   el anterior queda anulado. Solo cambia algo si cambiaron los elegibles o los premios. El anfitrión debe
+   **volver a pulsar "Conocer resultados"** (la pantalla muestra la foto pedida al pulsarlo). Exportar otra vez.
 
 ## Exportar (copias de seguridad)
 
 | Archivo                         | Dónde                                  | Contiene                                                                                  |
 | ------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `ganadores-btc-2026-….xlsx`     | Sorteo → Exportar XLSX                 | Posición, nombre, correo, premio (sin puntuación: el resultado no muestra golpes)         |
+| `ganadores-btc-2026-….xlsx`     | Sorteo → Exportar XLSX                 | Posición, nombre, correo, premio (sin puntuación: solo la muestra la pantalla)            |
 | `participantes-btc-2026-….xlsx` | Evento → Exportar participantes (XLSX) | Todos los participantes (estado, puntuación, en lista, elegible) + hoja "Lista permitida" |
 
 Exportar **ambos**: tras el sorteo y al cerrar cada noche. Una ejecución ya reiniciada se descarga

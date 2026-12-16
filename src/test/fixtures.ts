@@ -15,7 +15,7 @@ export const startResponse = {
   attemptToken: 'a'.repeat(43),
   status: 'started',
   startedAt: ISO,
-  rules: { durationSec: 40, toleranceSec: 2, windowSec: 900, scoreMax: 1000 },
+  rules: { durationSec: 40, toleranceSec: 2, windowSec: 900, scoreMax: 260 },
 }
 
 export const finishResponse = { status: 'finished', score: 87, finishedAt: ISO }
@@ -25,7 +25,7 @@ export const latestDraw = {
     id: 'draw-1',
     createdAt: ISO,
     rehearsal: false,
-    winners: [{ position: 1, name: 'Ana', lastnameInitial: 'R.', prize }],
+    winners: [{ position: 1, name: 'Ana', lastname: 'Ruiz', score: 87, prize }],
   },
 }
 

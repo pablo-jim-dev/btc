@@ -24,7 +24,8 @@ const originalAdapter = publicHttp.defaults.adapter
 const winners = Array.from({ length: 33 }, (_, i) => ({
   position: i + 1,
   name: `Persona${i + 1}`,
-  lastnameInitial: 'R.',
+  lastname: 'Ruiz',
+  score: 250 - i,
   prize: fx.prize,
 }))
 const draw = { draw: { ...fx.latestDraw.draw, winners } }
@@ -87,14 +88,14 @@ describe('welcome and QR', () => {
     expect(screen.getByTestId('qr')).toHaveAttribute('data-value', 'http://app.test')
   })
 
-  it('explains that winners come from a draw, not from the score', async () => {
+  it('explains that the prizes go to the best scores', async () => {
     renderDisplay()
     await click('Comenzar')
 
     const main = screen.getByRole('main')
 
-    expect(main).toHaveTextContent(/sorteo/i)
-    expect(main).not.toHaveTextContent(/puntaje|puntuación|top/i)
+    expect(main).toHaveTextContent(/mejores puntuaciones/i)
+    expect(main).not.toHaveTextContent(/sorteo/i)
   })
 
   it('goes back to the welcome screen', async () => {
@@ -263,7 +264,7 @@ describe('results', () => {
     await click('Conocer resultados')
   }
 
-  it('reveals the first 12 winners one by one with their hotel', async () => {
+  it('reveals 12 winners one by one, starting by the lowest score', async () => {
     await goToResults()
     expect(visibleRows().length).toBeLessThan(2)
 
@@ -273,11 +274,20 @@ describe('results', () => {
     for (let i = 0; i < 12; i += 1) await wait(REVEAL_STEP_MS)
     expect(visibleRows()).toHaveLength(12)
     const first = visibleRows()[0] as HTMLElement
-    expect(within(first).getByText('Persona1 R.')).toBeInTheDocument()
+    expect(within(first).getByText('33')).toBeInTheDocument()
+    expect(within(first).getByText('Persona33 Ruiz')).toBeInTheDocument()
+    expect(within(first).getByText('218')).toBeInTheDocument()
     expect(within(first).getByText(fx.prize.hotel)).toBeInTheDocument()
   })
 
-  it('walks through the 3 pages up to the 33rd winner', async () => {
+  it('labels the four columns in order', async () => {
+    await goToResults()
+
+    expect(screen.getByRole('main')).toHaveTextContent('PosiciónNombrePuntuaciónPremio')
+    expect(screen.getByText(/de menor a mayor puntuación/i)).toBeInTheDocument()
+  })
+
+  it('walks through the 3 pages up to the first place', async () => {
     await goToResults()
     expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled()
 
@@ -285,7 +295,9 @@ describe('results', () => {
 
     expect(screen.getByText(/página 3 de 3/i)).toBeInTheDocument()
     expect(visibleRows()).toHaveLength(9)
-    expect(screen.getByText('Persona33 R.')).toBeInTheDocument()
+    const last = visibleRows().at(-1) as HTMLElement
+    expect(within(last).getByText('Persona1 Ruiz')).toBeInTheDocument()
+    expect(within(last).getByText('250')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled()
   })
 

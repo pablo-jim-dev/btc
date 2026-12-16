@@ -124,7 +124,11 @@ test('admin: import → sorteo → backups → resultados en /display', async ({
   const rows = display.getByRole('listitem')
   await expect(rows).toHaveCount(SEEDED_PLAYERS)
   for (const row of await rows.all()) await expect(row).toBeVisible()
-  // Nombre + inicial del apellido; nunca el correo.
-  await expect(rows.first()).toHaveText(/^01\s*\p{L}+ \p{Lu}\./u)
+  // Cuenta regresiva: la primera fila es el último puesto y la última el primero; nunca el correo.
+  await expect(rows.first()).toHaveText(new RegExp(`^${String(SEEDED_PLAYERS).padStart(2, '0')}`))
+  await expect(rows.last()).toHaveText(/^01/)
+  // Nombre completo, puntuación y premio; de menor a mayor.
+  const scores = await rows.locator('[data-testid="score"]').allTextContents()
+  expect(scores.map(Number)).toEqual([...scores.map(Number)].sort((a, b) => a - b))
   await expect(display.getByRole('main')).not.toContainText('@example.com')
 })

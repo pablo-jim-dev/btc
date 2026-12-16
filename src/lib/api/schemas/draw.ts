@@ -11,11 +11,13 @@ export const prizeSchema = z.object({
   vigencia: z.string().optional(),
 })
 
-/** Vista pública: sin email, id ni score (zod descarta cualquier campo extra). */
+/** Vista pública: sin email ni id (zod descarta cualquier campo extra). */
 export const publicWinnerSchema = z.object({
+  /** 1 = mejor puntuación. */
   position: z.int().positive(),
   name: z.string(),
-  lastnameInitial: z.string(),
+  lastname: z.string(),
+  score: countSchema,
   prize: prizeSchema,
 })
 

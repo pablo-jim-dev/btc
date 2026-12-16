@@ -46,9 +46,7 @@ export const Finished = ({ onBack, onResults }: FinishedProps) => {
       <div className='flex flex-1 flex-col items-center justify-center text-center'>
         <Pinata variant='2d' damage={1} hitSignal={0} broken className='w-[22rem]' />
         <h1 className='mt-2 font-display text-screen-title text-pale'>Terminó la ronda</h1>
-        <p className='mt-5 text-screen-lead text-muted'>
-          Vamos a descubrir quiénes ganaron el sorteo.
-        </p>
+        <p className='mt-5 text-screen-lead text-muted'>Vamos a descubrir quiénes ganaron.</p>
         <Button isBlock={false} className='mt-8 w-82' disabled={isPending} onClick={showResults}>
           {isPending ? 'Consultando…' : 'Conocer resultados'}
         </Button>

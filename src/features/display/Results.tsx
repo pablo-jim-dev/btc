@@ -3,7 +3,7 @@ import { Pinata } from '@/features/pinata/Pinata'
 import type { PublicDraw } from '@/lib/api/schemas/draw'
 import { Button } from '@/ui/Button'
 import { cn } from '@/ui/cn'
-import { RankRow } from '@/ui/RankRow'
+import { RankHeader, RankRow } from '@/ui/RankRow'
 import { ScreenShell } from '@/ui/ScreenShell'
 import { useReveal } from './useReveal'
 import { toWinnerPages, type WinnerRow } from './winners'
@@ -16,7 +16,7 @@ interface WinnersTableProps {
 }
 
 const WinnersTable = ({ rows, shown, isAnimated }: WinnersTableProps) => (
-  <ol className='grid grid-flow-col grid-cols-2 grid-rows-[repeat(6,4.25rem)] gap-x-4.5 gap-y-2'>
+  <ol className='flex flex-col gap-1'>
     {rows.map((row, index) => (
       <RankRow
         key={row.position}
@@ -50,9 +50,11 @@ export const Results = ({ draw, onRestart }: ResultsProps) => {
               Ensayo · no es el sorteo real
             </p>
           )}
-          <p className='mt-3 mb-8 text-lead text-muted'>
-            Ganadores del sorteo · Página {page + 1} de {Math.max(pages.length, 1)}
+          <p className='mt-1 mb-4 text-lead text-muted'>
+            Ganadores · de menor a mayor puntuación · Página {page + 1} de{' '}
+            {Math.max(pages.length, 1)}
           </p>
+          <RankHeader />
           <WinnersTable key={page} rows={pages[page] ?? []} shown={shown} isAnimated={!isRevisit} />
         </section>
         <aside className='flex w-56 flex-col gap-3'>

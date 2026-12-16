@@ -100,8 +100,9 @@ Con la laptop y el proyector reales, en el salón si es posible:
    Pantalla bloqueada → nunca); Windows → Energía → pantalla y suspensión "Nunca". Desactivar
    salvapantallas y **No molestar** (sin notificaciones encima).
 4. Laptop **enchufada** (el ahorro de batería frena la piñata 3D de la bienvenida).
-5. Legibilidad desde la última fila: título, QR (escaneable a 8–10 m), contador, filas de
-   resultados (nombre e inicial + hotel). Con las luces del salón como estarán.
+5. Legibilidad desde la última fila: título, QR (escaneable a 8–10 m), contador y filas de
+   resultados (posición, nombre completo, puntuación y premio, 12 en una columna, sin scroll también
+   con nombres largos). Con las luces del salón como estarán.
 6. Mando de presentaciones: → / AvPág avanzan los resultados.
 7. Ensayar el guion completo: 01 → 02 → 03 (ver el contador subir con 2–3 móviles) → 04 →
    sorteo desde `/admin` en la otra laptop → "Conocer resultados" → 05 con todas las páginas.

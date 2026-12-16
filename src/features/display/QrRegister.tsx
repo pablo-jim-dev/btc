@@ -48,8 +48,8 @@ export const QrRegister = ({ onBack, onStart }: QrRegisterProps) => (
           el código
         </h1>
         <p className='mt-4 text-screen-lead text-muted'>
-          Rompe la piñata digital de BTC agitando tu celular durante 40 segundos. Los premios se
-          asignan por sorteo entre los participantes.
+          Rompe la piñata digital de BTC agitando tu celular durante 40 segundos. Los premios son
+          para las mejores puntuaciones: la más alta se lleva el premio mayor.
         </p>
         <p className='mt-4 text-body text-muted'>
           Abre la cámara de tu celular y apunta al código para registrarte.

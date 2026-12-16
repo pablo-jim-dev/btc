@@ -17,8 +17,8 @@ const FirstStep = ({ flow, winners }: DrawDialogsProps) => (
     onCancel={flow.cancel}
   >
     <p>
-      Se sortearán premios entre quienes jugaron y están en la lista. Saldrán{' '}
-      <strong>{plural(winners, 'ganador', 'ganadores')}</strong>.
+      Los premios se asignan por puntuación entre quienes jugaron y están en la lista: la más alta
+      recibe el premio 1. Saldrán <strong>{plural(winners, 'ganador', 'ganadores')}</strong>.
     </p>
   </ConfirmDialog>
 )

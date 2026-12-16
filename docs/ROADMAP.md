@@ -20,6 +20,7 @@
 | 1.9     | Premios en el panel (import)        | ✅ hecho (2026-12-15)  | Ver "Notas de 1.9": desplegado; falta revisar premios   |
 | 1.10    | Botón de ensayo (jugadas simuladas) | ✅ hecho (2026-12-15)  | Ver "Notas de 1.10": desplegado; falta probar en /admin |
 | 1.11    | Sortear desde "Conocer resultados"  | ✅ hecho (2026-12-15)  | Ver "Notas de 1.11": desplegado; falta probar el botón  |
+| 1.12    | Premiación por puntuación           | ✅ código (2026-12-15) | Ver "Notas de 1.12": back+front; falta push+deploy      |
 | 2.1–2.6 | Fase 2 (post-evento)                | ⬜ pendiente           |                                                         |
 
 ### Pendientes operativos (fuera del código)
@@ -530,11 +531,34 @@ Pedido el día del evento: además de "Realizar sorteo" en `/admin`, que el bot�
   "Conocer resultados" (sin ensayo activo y con los premios ya corregidos).
 - Se descartó (a petición) la variante con contraseña de admin en la pantalla.
 
+### Notas de 1.12 — premiación por puntuación (2026-12-15)
+
+Pedido del cliente el día 2 del evento. Sustituye al sorteo aleatorio.
+
+- Regla: entre `finished` ∩ lista ganan las **N mejores puntuaciones** (N = min(premios activos, elegibles));
+  la mejor recibe el premio 1; a igual puntuación va antes quien envió primero su resultado. Sin azar ni
+  migración. Las puntuaciones guardadas por encima de la cota no compiten.
+- `/display` → Resultados: una columna con posición, nombre completo, puntuación y premio; cuenta regresiva
+  (55 → 1), 12 por página. La puntuación solo se muestra ahí (ni en el móvil ni en el XLSX de ganadores).
+- La API pública añade `lastname` y `score` (conserva `lastnameInitial` para el front anterior).
+- `scoreMax` 1000 → **260**: el juego no da más de ~251. **Riesgo asumido:** la puntuación la envía el
+  teléfono; un valor falso creíble gana. Revisar antes de entregar (RUNBOOK, "Cómo sortear").
+- Textos actualizados: QR, "Terminó la ronda", subtítulo de resultados, confirmación del panel y `meta`.
+  Los botones y la pestaña siguen llamándose "sorteo".
+- Verificado en local con los 55 premios y 60 jugadas: 12 filas sin scroll ni cortes a 1440×900,
+  1920×1080 y 1280×720. Falta verlo en el proyector real.
+- Necesita deploy de back y front (**back primero**). Si ya hay un sorteo hecho con la regla anterior:
+  "Volver a sortear".
+- Límite conocido (sin cambiar): quien no pulsa "Continuar" puede volver a registrarse y repetir la ronda
+  (así se recupera un móvil caído). No ve su puntuación, pero repetir da práctica.
+
 ## Decisiones
 
 - **2026-12-09** · Mecánica: agitar 40 s, un intento por correo; la puntuación (>0) es requisito y
   espectáculo. Ganadores por **sorteo aleatorio uniforme** entre quienes jugaron ∩ lista permitida.
   N ganadores = premios activos (33). Juego libre, sin rondas del host.
+- **2026-12-15** · (1.12) Se sustituye el sorteo aleatorio: ganan las mejores puntuaciones y la puntuación
+  se muestra en la pantalla de resultados. Score 1..260.
 - **2026-12-09** · Frontend parte de `origin/btc-2025` (no `main`). Backend parte de `main`.
 - **2026-12-09** · Piñata 3D modelada en código con R3F + fallback 2D (PNG del Figma).
 - **2026-12-09** · Allowlist: import CSV/XLSX, alta/baja individual, plantilla XLSX descargable.

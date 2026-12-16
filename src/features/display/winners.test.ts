@@ -5,13 +5,19 @@ import { paginate, toWinnerRow, toWinnerPages, WINNERS_PER_PAGE } from './winner
 const winner = (position: number, prize: Partial<PublicWinner['prize']> = {}): PublicWinner => ({
   position,
   name: 'Ana',
-  lastnameInitial: 'R.',
+  lastname: 'Ruiz López',
+  score: 200 - position,
   prize: { rank: position, hotel: 'Hyatt Mérida', ...prize },
 })
 
 describe('toWinnerRow', () => {
-  it('shows name plus lastname initial and the prize hotel', () => {
-    expect(toWinnerRow(winner(3))).toEqual({ position: 3, name: 'Ana R.', detail: 'Hyatt Mérida' })
+  it('shows the full name, the score and the prize hotel', () => {
+    expect(toWinnerRow(winner(3))).toEqual({
+      position: 3,
+      name: 'Ana Ruiz López',
+      score: 197,
+      detail: 'Hyatt Mérida',
+    })
   })
 
   it('cleans the line breaks and extra spaces of the prize list', () => {
@@ -45,12 +51,22 @@ describe('paginate', () => {
 })
 
 describe('toWinnerPages', () => {
-  it('orders by position without mutating the response', () => {
-    const winners = [winner(2), winner(1)]
+  it('counts down from the last place to the first, without mutating the response', () => {
+    const winners = [winner(2), winner(1), winner(3)]
 
     const [page] = toWinnerPages(winners)
 
-    expect(page?.map((row) => row.position)).toEqual([1, 2])
-    expect(winners.map((w) => w.position)).toEqual([2, 1])
+    expect(page?.map((row) => row.position)).toEqual([3, 2, 1])
+    expect(winners.map((w) => w.position)).toEqual([2, 1, 3])
+  })
+
+  it('keeps pages of 12 and leaves the top places on the last one', () => {
+    const winners = Array.from({ length: 55 }, (_, i) => winner(i + 1))
+
+    const pages = toWinnerPages(winners)
+
+    expect(pages.map((page) => page.length)).toEqual([12, 12, 12, 12, 7])
+    expect(pages[0]?.[0]?.position).toBe(55)
+    expect(pages.at(-1)?.map((row) => row.position)).toEqual([7, 6, 5, 4, 3, 2, 1])
   })
 })

@@ -42,6 +42,7 @@ describe('draw', () => {
 
     await user.click(await screen.findByRole('button', { name: /^(realizar|volver a) sorte/i }))
     expect(dialog(/realizar el sorteo/i).getByText(/20 ganadores/i)).toBeInTheDocument()
+    expect(dialog(/realizar el sorteo/i).getByText(/por puntuación/i)).toBeInTheDocument()
     expect(api.calls('post /admin/draw')).toHaveLength(0)
     await confirmTwice(user)
 

@@ -13,24 +13,24 @@ describe('Card', () => {
 })
 
 describe('RankRow', () => {
-  it('pads the position and shows name and detail', () => {
+  it('pads the position and shows name, score and detail', () => {
     render(
       <ol>
-        <RankRow position={3} name='Ana R.' detail='Hyatt Mérida' />
+        <RankRow position={3} name='Ana Ruiz' score={187} detail='Hyatt Mérida' />
       </ol>,
     )
 
-    expect(screen.getByRole('listitem')).toHaveTextContent('03Ana R.Hyatt Mérida')
+    expect(screen.getByRole('listitem')).toHaveTextContent('03Ana Ruiz187Hyatt Mérida')
   })
 
   it('works without detail', () => {
     render(
       <ol>
-        <RankRow position={33} name='Luis P.' />
+        <RankRow position={33} name='Luis Pérez' score={41} />
       </ol>,
     )
 
-    expect(screen.getByRole('listitem')).toHaveTextContent('33Luis P.')
+    expect(screen.getByRole('listitem')).toHaveTextContent('33Luis Pérez41')
   })
 })
 

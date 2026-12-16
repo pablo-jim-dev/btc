@@ -1,8 +1,9 @@
 # BTC · Piñata Digital — Frontend
 
 App de la piñata digital para la fiesta "Boots & Country" (14–15 dic 2026). El participante se
-registra en el móvil, agita el celular 40 s y suma puntuación. El admin lanza un sorteo aleatorio
-entre quienes jugaron y están en la lista de correos permitidos.
+registra en el móvil, agita el celular 40 s y suma puntuación. Los premios son para las mejores
+puntuaciones entre quienes jugaron y están en la lista de correos permitidos (en la app y la API se
+sigue llamando «sorteo», pero no hay azar). La puntuación solo se muestra en la pantalla de resultados.
 
 - Backend: `../btc-backend` (Express 5 + Mongoose, TS).
 - Plan y estado: **`docs/ROADMAP.md`** (léelo antes de empezar un punto).

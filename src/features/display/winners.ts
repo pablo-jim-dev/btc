@@ -5,6 +5,7 @@ export const WINNERS_PER_PAGE = 12
 export interface WinnerRow {
   position: number
   name: string
+  score: number
   detail: string | undefined
 }
 
@@ -18,11 +19,13 @@ const prizeLabel = ({ hotel, cadena, descripcion }: Prize): string | undefined =
 export const toWinnerRow = ({
   position,
   name,
-  lastnameInitial,
+  lastname,
+  score,
   prize,
 }: PublicWinner): WinnerRow => ({
   position,
-  name: `${name} ${lastnameInitial}`.trim(),
+  name: clean(`${name} ${lastname}`) ?? '',
+  score,
   detail: prizeLabel(prize),
 })
 
@@ -31,5 +34,6 @@ export const paginate = <T>(items: readonly T[], size: number): T[][] =>
     items.slice(page * size, (page + 1) * size),
   )
 
+/** Cuenta regresiva: del último puesto al primero, así el premio mayor se revela al final. */
 export const toWinnerPages = (winners: readonly PublicWinner[]): WinnerRow[][] =>
-  paginate([...winners].sort((a, b) => a.position - b.position).map(toWinnerRow), WINNERS_PER_PAGE)
+  paginate([...winners].sort((a, b) => b.position - a.position).map(toWinnerRow), WINNERS_PER_PAGE)
