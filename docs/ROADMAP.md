@@ -20,7 +20,7 @@
 | 1.9     | Premios en el panel (import)        | ✅ hecho (2026-12-15)  | Ver "Notas de 1.9": desplegado; falta revisar premios   |
 | 1.10    | Botón de ensayo (jugadas simuladas) | ✅ hecho (2026-12-15)  | Ver "Notas de 1.10": desplegado; falta probar en /admin |
 | 1.11    | Sortear desde "Conocer resultados"  | ✅ hecho (2026-12-15)  | Ver "Notas de 1.11": desplegado; falta probar el botón  |
-| 1.12    | Premiación por puntuación           | ✅ código (2026-12-15) | Ver "Notas de 1.12": back+front; falta push+deploy      |
+| 1.12    | Premiación por puntuación           | ✅ hecho (2026-12-15)  | Ver "Notas de 1.12": desplegado; falta probar el botón  |
 | 2.1–2.6 | Fase 2 (post-evento)                | ⬜ pendiente           |                                                         |
 
 ### Pendientes operativos (fuera del código)
@@ -551,6 +551,9 @@ Pedido del cliente el día 2 del evento. Sustituye al sorteo aleatorio.
   "Volver a sortear".
 - Límite conocido (sin cambiar): quien no pulsa "Continuar" puede volver a registrarse y repetir la ronda
   (así se recupera un móvil caído). No ve su puntuación, pero repetir da práctica.
+- **Desplegado el 2026-12-15** (back `b6eda65`, front `eb2d4f1`). Comprobado desde fuera: `/health` ok,
+  rutas admin 401 sin token, front nuevo (`index-B5ImK0jc.js`) con los textos nuevos y sin secretos.
+  Producción: 4 registrados, sin sorteo. Falta pulsar "Conocer resultados" (sin ensayo activo).
 
 ## Decisiones
 
